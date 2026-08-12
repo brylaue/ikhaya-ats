@@ -1,69 +1,78 @@
-/**
- * Database client stub
- *
- * Wire this up with your preferred PostgreSQL driver once you have a database.
- * The search route imports this lazily (`import("@/lib/db").catch(() => null)`)
- * so the app won't crash if DATABASE_URL isn't set — it falls back to mock data.
- *
- * Recommended drivers:
- *   - postgres.js  : https://github.com/porsager/postgres
- *   - Drizzle ORM  : https://orm.drizzle.team
- *   - node-postgres: https://node-postgres.com
- *
- * Example with postgres.js:
- *   import postgres from "postgres";
- *   const sql = postgres(process.env.DATABASE_URL!);
- *   export const db = { searchAll: ... };
- */
-
 import type { Embedding } from "@/lib/embeddings";
+import { Pool } from "pg";
 
 export interface SearchRow {
   entity_type: string;
-  entity_id:   string;
-  label:       string;
-  sublabel:    string;
-  href:        string;
-  similarity:  string | number;
+  entity_id: string;
+  label: string;
+  sublabel: string;
+  href: string;
+  similarity: string | number;
 }
 
 export interface DbClient {
-  /**
-   * Calls the `search_all()` pgvector function defined in migration 002.
-   * Returns ranked results across candidates, jobs, and clients.
-   */
   searchAll(
-    embedding:  Embedding,
-    orgId:      string,
-    limit:      number,
-    threshold:  number
+    embedding: Embedding,
+    agencyId: string,
+    limit: number,
+    threshold: number
   ): Promise<SearchRow[]>;
 }
 
-// Replace this stub with a real db client once DATABASE_URL is set.
-// Example:
-//
-//   import postgres from "postgres";
-//   const sql = postgres(process.env.DATABASE_URL!);
-//
-//   export const db: DbClient = {
-//     async searchAll(embedding, orgId, limit, threshold) {
-//       return sql`
-//         SELECT * FROM search_all(
-//           ${JSON.stringify(embedding)}::vector,
-//           ${orgId}::uuid,
-//           ${limit},
-//           ${threshold}
-//         )
-//       `;
-//     },
-//   };
+declare global {
+  var atsDatabasePool: Pool | undefined;
+}
+
+function positiveInteger(value: string | undefined, fallback: number): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+function sslConfig(connectionString: string) {
+  const url = new URL(connectionString);
+  const isLocal = ["localhost", "127.0.0.1", "::1"].includes(url.hostname);
+  const sslDisabled = url.searchParams.get("sslmode") === "disable";
+
+  return isLocal || sslDisabled ? undefined : true;
+}
+
+function getPool(): Pool {
+  if (globalThis.atsDatabasePool) return globalThis.atsDatabasePool;
+
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL environment variable is not set");
+  }
+
+  const pool = new Pool({
+    connectionString,
+    max: positiveInteger(process.env.DB_POOL_MAX, 3),
+    idleTimeoutMillis: positiveInteger(process.env.DB_POOL_IDLE_TIMEOUT_MS, 10_000),
+    connectionTimeoutMillis: positiveInteger(process.env.DB_POOL_CONNECT_TIMEOUT_MS, 10_000),
+    allowExitOnIdle: true,
+    ssl: sslConfig(connectionString),
+  });
+
+  pool.on("error", (error) => {
+    console.error("[database] Idle pool client error:", error);
+  });
+
+  globalThis.atsDatabasePool = pool;
+  return pool;
+}
 
 export const db: DbClient = {
-  async searchAll() {
-    throw new Error(
-      "db.ts: no database client configured. " +
-      "Set DATABASE_URL and implement db.searchAll() in apps/web/lib/db.ts."
+  async searchAll(embedding, agencyId, limit, threshold) {
+    const result = await getPool().query<SearchRow>(
+      `SELECT * FROM search_all(
+        $1::vector,
+        $2::uuid,
+        $3::int,
+        $4::float
+      )`,
+      [`[${embedding.join(",")}]`, agencyId, limit, threshold]
     );
+
+    return result.rows;
   },
 };
