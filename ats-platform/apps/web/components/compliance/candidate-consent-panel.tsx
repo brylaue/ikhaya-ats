@@ -139,7 +139,7 @@ interface Props {
 }
 
 export function CandidateConsentPanel({ candidateId, candidateName }: Props) {
-  const { consents, loading, grantConsent, withdrawConsent, getConsent } =
+  const { consents: _consents, loading: _loading, grantConsent, withdrawConsent, getConsent } =
     useCandidateConsents(candidateId);
 
   const [expanded, setExpanded]     = useState(false);

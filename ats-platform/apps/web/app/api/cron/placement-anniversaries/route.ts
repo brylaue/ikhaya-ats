@@ -39,7 +39,7 @@ function checkCronSecret(req: NextRequest): boolean {
   return auth === `Bearer ${secret}`;
 }
 
-interface PlacementRow {
+interface _PlacementRow {
   id:            string;
   agency_id:     string;
   candidate_id:  string;

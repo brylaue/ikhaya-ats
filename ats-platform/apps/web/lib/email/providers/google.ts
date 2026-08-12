@@ -152,7 +152,7 @@ export class GoogleProvider implements EmailProvider {
 
     const expiresInSeconds = tokens.expires_in || 3600;
     const now = new Date();
-    const accessTokenExpiresAt = new Date(now.getTime() + expiresInSeconds * 1000).toISOString();
+    const _accessTokenExpiresAt = new Date(now.getTime() + expiresInSeconds * 1000).toISOString();
 
     const connection: ProviderConnection = {
       id: "",                       // filled by DB after upsert
@@ -427,7 +427,7 @@ export class GoogleProvider implements EmailProvider {
 
   async *fetchDelta(_conn: ProviderConnection): AsyncIterable<MessageRef[]> {
     throw new NotImplementedError("fetchDelta");
-    // eslint-disable-next-line no-unreachable
+     
     yield [] as MessageRef[];
   }
 }

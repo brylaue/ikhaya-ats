@@ -7,14 +7,13 @@
  * Each step persists to the DB before advancing so partial completion is safe.
  */
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Building2, Users, MapPin, ArrowRight, Check, Loader2,
+  Building2, Users, ArrowRight, Check, Loader2,
   Plus, X, Mail, Sparkles, Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 // ─── Steps ────────────────────────────────────────────────────────────────────

@@ -9,7 +9,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Phone, Video, Mail, Send, TrendingUp, Users, ChevronLeft } from "lucide-react";
+import { Phone, Video, Mail, Send, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useAgencyUsers, useFeatureFlag } from "@/lib/supabase/hooks";
@@ -35,7 +35,7 @@ export default function ActivityMetricsDashboard() {
   // US-513: Activity metrics sit inside analytics — Growth-tier gate.
   const { enabled: analyticsEnabled, loading: analyticsLoading } = useFeatureFlag("analytics");
   const supabase = createClient();
-  const { users: teamUsers, loading: usersLoading } = useAgencyUsers?.() ?? { users: [], loading: false };
+  const { users: _teamUsers, loading: _usersLoading } = useAgencyUsers?.() ?? { users: [], loading: false };
   const [window, setWindow] = useState(30);
   const [data, setData] = useState<RecruiterActivity[]>([]);
   const [loading, setLoading] = useState(true);

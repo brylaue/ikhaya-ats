@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { TrendingUp, TrendingDown, Users, CircleCheck as CheckCircle, DollarSign, Send, Star, Clock, ArrowUpRight, ArrowDownRight, Minus, Calendar, ChevronDown, Briefcase, ChartBar as BarChart3, Mail, LayoutDashboard } from "lucide-react";
+import { Users, CircleCheck as CheckCircle, DollarSign, Send, Star, Clock, ArrowUpRight, ArrowDownRight, Minus, Calendar, ChevronDown, Briefcase, ChartBar as BarChart3, Mail, LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import {
   BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid,

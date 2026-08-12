@@ -374,7 +374,7 @@ interface ReqSummaryBannerProps {
   jobTitle: string;
 }
 
-function ReqSummaryBanner({ submissions, decisions, jobTitle }: ReqSummaryBannerProps) {
+function ReqSummaryBanner({ submissions, decisions, jobTitle: _jobTitle }: ReqSummaryBannerProps) {
   const [open, setOpen] = useState(false);
 
   // Compute per-stage groups

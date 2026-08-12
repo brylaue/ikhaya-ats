@@ -129,7 +129,7 @@ export default function PayoutsPage() {
     }
   }
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [from, to]);
+  useEffect(() => { load();   }, [from, to]);
 
   const filteredRows = useMemo(() => {
     if (!data) return [];
@@ -137,7 +137,7 @@ export default function PayoutsPage() {
     return data.rows.filter((r) => r.payoutStatus === statusFilter);
   }, [data, statusFilter]);
 
-  const selectedRows = useMemo(() => filteredRows.filter((r) => selected.has(r.id)), [filteredRows, selected]);
+  const _selectedRows = useMemo(() => filteredRows.filter((r) => selected.has(r.id)), [filteredRows, selected]);
   const allOnPageSelected = filteredRows.length > 0 && filteredRows.every((r) => selected.has(r.id));
 
   function toggleAll() {

@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
   const portalUrl = `${APP_URL}/candidate-portal/${tokenRow.token}`;
 
   // Send email (best-effort — we return the URL regardless)
-  const defaultMessage =
+  const _defaultMessage =
     message?.trim() ||
     `Hi ${candidate.first_name},\n\nHere is your candidate portal link where you can check the status of your application and access preparation materials:\n\n${portalUrl}\n\nThis link expires in 30 days.\n\nBest regards`;
 

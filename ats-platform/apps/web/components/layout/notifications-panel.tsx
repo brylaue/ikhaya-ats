@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
-  Bell, X, CheckCircle2, Clock, Mail, Kanban,
-  Star, AlertCircle, Bookmark, Users, Check, Dot,
+  Bell, X, CheckCircle2, Mail, Kanban,
+  Star, AlertCircle, Bookmark, Users, Check,
 } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { useNotifications, type AppNotification, type NotifType } from "@/lib/supabase/hooks";

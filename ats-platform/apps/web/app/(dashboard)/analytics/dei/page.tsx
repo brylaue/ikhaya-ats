@@ -7,7 +7,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { TriangleAlert as AlertTriangle, CircleCheck as CheckCircle2, Users } from "lucide-react";
+import { TriangleAlert as AlertTriangle, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useFeatureFlag } from "@/lib/supabase/hooks";
 import { FeatureGate } from "@/components/ui/feature-gate";

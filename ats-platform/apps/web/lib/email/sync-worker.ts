@@ -104,7 +104,7 @@ async function checkAdminConsent(
       folder: "inbox" as const,
     };
     // Attempt to iterate one page — if it succeeds, user consent is sufficient
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+     
     for await (const _batch of adapter.listMessages(conn, probeOpts)) {
       break; // One page is enough to confirm access
     }
@@ -165,14 +165,11 @@ export async function backfillUser(
 
     // Iterate over inbox and sent folders
     for (const folder of ["inbox", "sent"] as const) {
-      let pageNum = 0;
 
       for await (const refs of adapter.listMessages(conn, {
         sinceIso,
         folder,
       })) {
-        pageNum++;
-
         for (const ref of refs) {
           try {
             // Fetch full message
@@ -224,7 +221,7 @@ export async function backfillUser(
     // so Stage 8 realtime processing has a starting point.
     if (provider === "microsoft") {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+         
         for await (const _batch of adapter.fetchDelta(conn)) {
           // We don't need to process these — backfill already has them.
           // We're just driving the generator to completion so it stores the deltaLink.
@@ -252,7 +249,7 @@ export async function backfillUser(
       occurred_at: new Date().toISOString(),
     });
 
-    console.log(
+    console.info(
       `Backfill completed for user ${conn.userId} (${provider}): ${totalProcessed} messages, ${totalMatches} matches`
     );
   } catch (err) {

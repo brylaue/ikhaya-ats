@@ -8,11 +8,10 @@ import type {
   ProviderConnection,
   MessageRef,
   FullMessage,
-  ProviderError,
   EmailDirection,
 } from "@/types/email/provider";
 import { ProviderError as ProviderErrorClass } from "@/types/email/provider";
-import { decrypt, encrypt } from "./token-store";
+import { decrypt } from "./token-store";
 import { createClient } from "@/lib/supabase/server";
 
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -50,7 +49,7 @@ class GmailAdapter implements EmailProvider {
     return url.toString();
   }
 
-  async handleCallback(params: {
+  async handleCallback(_params: {
     code: string;
     state: string;
   }): Promise<{ connection: ProviderConnection; refreshToken: string }> {
@@ -317,7 +316,7 @@ class GmailAdapter implements EmailProvider {
 
     // Determine direction
     const userEmail = conn.email.toLowerCase();
-    const direction: EmailDirection = from.toLowerCase() === userEmail
+    const _direction: EmailDirection = from.toLowerCase() === userEmail
       ? "outbound"
       : "inbound";
 
@@ -360,8 +359,8 @@ class GmailAdapter implements EmailProvider {
   }
 
   async sendMessage(
-    conn: ProviderConnection,
-    input: Parameters<EmailProvider["sendMessage"]>[1]
+    _conn: ProviderConnection,
+    _input: Parameters<EmailProvider["sendMessage"]>[1]
   ): Promise<MessageRef> {
     throw new Error("Not implemented in Stage 6");
   }

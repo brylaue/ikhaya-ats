@@ -12,7 +12,6 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 
 interface AuthMessage {
   type: "logout";

@@ -26,7 +26,7 @@ export function RelationshipGraph({ candidateId }: Props) {
 
   useEffect(() => {
     async function load() {
-      const [appsRes, refRes, placRes] = await Promise.all([
+      const [appsRes, _refRes, placRes] = await Promise.all([
         // Submissions (applications with job + client)
         supabase.from("applications")
           .select("id, created_at, jobs(id, title, companies(id, name))")

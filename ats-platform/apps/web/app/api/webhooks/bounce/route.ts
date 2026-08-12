@@ -59,20 +59,35 @@ function normalisePostmark(body: Record<string, unknown>): NormalisedBounce | nu
 
 // ── Route handler ──────────────────────────────────────────────────────────
 
+/**
+ * Constant-time secret comparison.
+ *
+ * Both sides are hashed first so `timingSafeEqual` always receives equal-length
+ * buffers — it throws on a length mismatch, and the length of the supplied
+ * header is itself a (small) side channel.
+ */
+function secretMatches(supplied: string, expected: string): boolean {
+  const a = crypto.createHash("sha256").update(supplied).digest();
+  const b = crypto.createHash("sha256").update(expected).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
 export async function POST(req: NextRequest) {
-  // Verify secret header (set in Postmark/SendGrid webhook settings)
+  // Verify secret header (set in Postmark/SendGrid webhook settings).
+  //
+  // Fail closed: an unset BOUNCE_WEBHOOK_SECRET previously skipped the check
+  // entirely, leaving this endpoint open to anyone who could guess the path.
+  // A misconfigured deploy must reject bounce events, not accept forged ones.
   const secret = process.env.BOUNCE_WEBHOOK_SECRET;
-  if (secret) {
-    const headerSecret = req.headers.get("x-bounce-webhook-secret") ??
-                         req.headers.get("x-postmark-secret") ?? "";
-    const expected = crypto
-      .createHmac("sha256", secret)
-      .update(headerSecret)
-      .digest("hex");
-    // Simple equality check — secret is in the header directly for Postmark
-    if (headerSecret !== secret) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  if (!secret) {
+    console.error("[bounce-webhook] BOUNCE_WEBHOOK_SECRET is not set — refusing all requests");
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const headerSecret = req.headers.get("x-bounce-webhook-secret") ??
+                       req.headers.get("x-postmark-secret") ?? "";
+  if (!secretMatches(headerSecret, secret)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   let bodyRaw: unknown;

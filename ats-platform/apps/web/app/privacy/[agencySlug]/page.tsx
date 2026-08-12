@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { Shield, Mail, CircleCheck as CheckCircle2, ChevronDown } from "lucide-react";
+import { Shield, CircleCheck as CheckCircle2, ChevronDown } from "lucide-react";
 
 const REQUEST_TYPES = [
   { value: "access",        label: "Access — see what data we hold about you" },

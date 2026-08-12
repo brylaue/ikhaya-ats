@@ -17,7 +17,7 @@ interface CsvRow {
   [key: string]: string;
 }
 
-interface FieldMapping {
+interface _FieldMapping {
   csvColumn: string | null;
   required: boolean;
 }

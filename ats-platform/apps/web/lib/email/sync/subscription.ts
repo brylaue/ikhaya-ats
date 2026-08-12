@@ -86,7 +86,7 @@ export async function subscribeFor(
     })
     .eq("id", connectionId);
 
-  console.log(
+  console.info(
     `subscribeFor: ${connection.provider} subscription created for ${connectionId}, ` +
       `expires ${subscription.expiresAt}`
   );

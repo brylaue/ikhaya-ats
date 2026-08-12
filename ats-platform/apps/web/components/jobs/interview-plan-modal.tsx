@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import {
-  X, Plus, Trash2, GripVertical, Check, ArrowRight,
+  X, Plus, Trash2, GripVertical, Check,
   Video, Phone, Users, MapPin, Zap, ChevronDown, Info,
-  Clock, User, AlertCircle, Link2, ExternalLink,
+  Clock, User, Link2, ExternalLink,
 } from "lucide-react";
-import { cn, generateAvatarColor, getInitials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 import { toast } from "sonner";
 

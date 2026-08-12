@@ -9,7 +9,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getProvider } from "@/lib/email/providers";
-import { decrypt } from "@/lib/email/token-store";
 import { checkCsrf } from "@/lib/csrf";
 import type { ProviderId, ProviderConnection } from "@/types/email/provider";
 

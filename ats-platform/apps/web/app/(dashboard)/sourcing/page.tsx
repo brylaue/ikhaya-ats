@@ -2,13 +2,11 @@
 
 import { useState, useMemo } from "react";
 import {
-  Search, Filter, Sliders, BookmarkPlus, UserPlus,
-  ChevronDown, ChevronRight, X, Check, MapPin,
-  Briefcase, GraduationCap, DollarSign, Building2,
-  Clock, Star, StarOff, ExternalLink, Mail, Phone,
-  Linkedin, Globe, Tag, MoreHorizontal, Zap, Users,
-  SlidersHorizontal, BookOpen, History, Download,
-  Plus, Trash2, Eye, SendHorizonal, LayoutGrid, List,
+  Search, BookmarkPlus, UserPlus,
+  ChevronDown, X, Check, MapPin, DollarSign, Building2,
+  Clock, Star, StarOff, Mail,
+  Linkedin,
+  SlidersHorizontal, History, Trash2, SendHorizonal, LayoutGrid, List,
   Sparkles,
 } from "lucide-react";
 import { NLTalentQuery } from "@/components/candidates/nl-talent-query";
@@ -42,7 +40,7 @@ interface SourcingCandidate {
   matchScore: number; // 0–100
 }
 
-interface SavedSearch {
+interface _SavedSearch {
   id: string;
   name: string;
   query: string;
@@ -89,7 +87,7 @@ const AVAILABILITY_DOT: Record<string, string> = {
   passive:      "bg-slate-400",
 };
 
-const SOURCE_LABEL: Record<string, string> = {
+const _SOURCE_LABEL: Record<string, string> = {
   linkedin: "LinkedIn",
   github:   "GitHub",
   referral: "Referral",
@@ -581,7 +579,7 @@ const DEFAULT_FILTERS: SearchFilters = {
 type ViewMode = "grid" | "list";
 
 export default function SourcingPage() {
-  const { candidates: rawCandidates, loading: candidatesLoading } = useCandidates();
+  const { candidates: rawCandidates, loading: _candidatesLoading } = useCandidates();
   const { savedSearches, saveSearch, deleteSearch }               = useSavedSearches();
 
   const [query, setQuery]           = useState("");
@@ -591,7 +589,7 @@ export default function SourcingPage() {
   const [aiMode, setAiMode]         = useState(false); // US-116: NL Talent Query
   const [showSaved, setShowSaved]     = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [selectedCandidate, setSelectedCandidate] = useState<SourcingCandidate | null>(null);
+  const [_selectedCandidate, _setSelectedCandidate] = useState<SourcingCandidate | null>(null);
   // Ephemeral UI state for starred/in-pipeline (no DB fields yet)
   const [starredIds,   setStarredIds]   = useState<Set<string>>(new Set());
   const [pipelineIds,  setPipelineIds]  = useState<Set<string>>(new Set());

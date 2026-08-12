@@ -8,7 +8,7 @@
 
 import { useState } from "react";
 import {
-  Eye, MessageSquare, Download, LogIn, ThumbsUp, CheckSquare,
+  Eye, MessageSquare, Download, LogIn, CheckSquare,
   FileText, Star, Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

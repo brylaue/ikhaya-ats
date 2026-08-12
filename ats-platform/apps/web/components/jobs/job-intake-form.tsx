@@ -15,7 +15,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   CheckCircle2, Clock, Users, Target, Briefcase,
-  Plus, Trash2, Loader2, Save, Check,
+  Plus, Trash2, Loader2, Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";

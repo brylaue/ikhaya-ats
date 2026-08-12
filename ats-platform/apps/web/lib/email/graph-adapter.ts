@@ -8,13 +8,12 @@ import type {
   ProviderConnection,
   MessageRef,
   FullMessage,
-  ProviderError,
   EmailDirection,
 } from "@/types/email/provider";
 import { ProviderError as ProviderErrorClass } from "@/types/email/provider";
 import { decrypt, encrypt } from "./token-store";
 
-const TOKEN_ENDPOINT = "https://login.microsoftonline.com";
+const _TOKEN_ENDPOINT = "https://login.microsoftonline.com";
 const GRAPH_API_BASE = "https://graph.microsoft.com/v1.0/me";
 
 class GraphAdapter implements EmailProvider {

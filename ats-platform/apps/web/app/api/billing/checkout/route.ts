@@ -11,7 +11,7 @@ import { createClient }              from "@/lib/supabase/server";
 import { getAgencyContext }           from "@/lib/supabase/agency-cache";
 import { checkCsrf }                  from "@/lib/csrf";
 import { stripe }                     from "@/lib/stripe/client";
-import { getStripePriceId, PLAN_META, type PlanKey } from "@/lib/stripe/plans";
+import { getStripePriceId, type PlanKey } from "@/lib/stripe/plans";
 
 const VALID_PLANS: PlanKey[] = ["starter", "growth", "pro"];
 

@@ -13,8 +13,7 @@
 
 import { useState } from "react";
 import {
-  Activity, Clock, Building2, ThumbsUp, AlertTriangle,
-  Shield, Save, ExternalLink, Plus, X,
+  Activity, Clock, Building2, AlertTriangle, Save, ExternalLink, Plus, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClientSlaConfig, useCompanyEnrichment, useClientHealthScores } from "@/lib/supabase/hooks";

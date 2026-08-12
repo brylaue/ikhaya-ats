@@ -159,7 +159,7 @@ function SubmissionCard({
 // ── Add / edit scorecard form ─────────────────────────────────────────────────
 
 function ScorecardForm({
-  candidateId,
+  candidateId: _candidateId,
   jobId,
   templates,
   onClose,

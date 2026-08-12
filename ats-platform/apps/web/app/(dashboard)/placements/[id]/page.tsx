@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, BadgeCheck, DollarSign, Calendar, Building2, Briefcase, User, FileText, CircleCheck as CheckCircle2, Clock, CircleAlert as AlertCircle, CreditCard, CreditCard as Edit3, ExternalLink, TrendingUp } from "lucide-react";
+import { ChevronLeft, BadgeCheck, DollarSign, Building2, Briefcase, FileText, CircleCheck as CheckCircle2, Clock, CircleAlert as AlertCircle, CreditCard, ExternalLink, TrendingUp } from "lucide-react";
 import { usePlacements, type PlacementRecord, type AgencyUser } from "@/lib/supabase/hooks";
 import { CommissionSplitsPanel } from "@/components/placements/commission-splits-panel";
 import { GuaranteePanel } from "@/components/placements/guarantee-panel";
 import { FeatureGate } from "@/components/ui/feature-gate";
-import { cn, formatSalary, getInitials, generateAvatarColor } from "@/lib/utils";
+import { cn, getInitials, generateAvatarColor } from "@/lib/utils";
 import { toast } from "sonner";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────

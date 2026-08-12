@@ -3,9 +3,7 @@
 import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
-  TrendingUp, Plus, Building2, Mail, Phone, Linkedin,
-  ChevronRight, DollarSign, Calendar, AlertCircle,
-  X, Loader2, Target, CheckCircle2, XCircle, MoreHorizontal,
+  TrendingUp, Plus, Mail, Linkedin, DollarSign, Calendar, AlertCircle, Loader2, Target, CheckCircle2, XCircle, MoreHorizontal,
   ArrowRight, Pencil, Trash2, Filter, BarChart2, FileSignature,
 } from "lucide-react";
 import {
@@ -427,10 +425,10 @@ export default function BdPipelinePage() {
   // US-513: plan gate. BD pipeline is a Pro-tier capability.
   const { enabled: bdEnabled, loading: bdLoading } = useFeatureFlag("business_development");
   const { stages, opps, loading, createOpp, moveOpp, deleteOpp } = useBdPipeline();
-  const { msas: allMsas, expiringCount } = useClientMsas();  // no companyId = all agency MSAs
+  const { msas: _allMsas, expiringCount } = useClientMsas();  // no companyId = all agency MSAs
 
   const [showNewModal, setShowNewModal]   = useState(false);
-  const [editingOpp, setEditingOpp]       = useState<BdOpportunity | null>(null);
+  const [_editingOpp, setEditingOpp]       = useState<BdOpportunity | null>(null);
   const [filterPriority, setFilterPriority] = useState<BdPriority | "all">("all");
   const [view, setView]                   = useState<"kanban" | "list">("kanban");
 

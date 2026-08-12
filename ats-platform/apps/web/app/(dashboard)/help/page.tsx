@@ -4,9 +4,8 @@ import { useState } from "react";
 import {
   HelpCircle, Search, BookOpen, Zap, Keyboard, MessageCircle,
   ChevronRight, ChevronDown, ExternalLink, Users, Briefcase,
-  Kanban, BarChart3, Mail, Building2, Play, CheckCircle2,
-  ArrowRight, Send, Bug, Workflow, Settings, Globe, Shield,
-  AlertCircle, Info, Clock, FileText, Star, Video, Calendar,
+  Kanban, BarChart3, Mail, Building2, CheckCircle2,
+  ArrowRight, Send, Workflow, Settings, Globe, Shield, Info, Clock, FileText, Star, Video, Calendar,
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -74,7 +73,7 @@ const CATEGORIES = [
   { id: "bd",               label: "Business Development", icon: TrendingUp },
 ];
 
-const FAQ_CATEGORIES = ["All", "Candidates & Jobs", "Pipeline", "Email Integration", "Portal", "Interviews & Placements", "Reports & AI", "Data & Security", "Business Development", "Compliance & Admin"];
+const _FAQ_CATEGORIES = ["All", "Candidates & Jobs", "Pipeline", "Email Integration", "Portal", "Interviews & Placements", "Reports & AI", "Data & Security", "Business Development", "Compliance & Admin"];
 
 // ─── Articles ─────────────────────────────────────────────────────────────────
 

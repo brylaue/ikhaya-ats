@@ -10,8 +10,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  TrendingUp, CheckCircle2, Briefcase, Building2, ArrowRight,
-  ChevronLeft, Users,
+  TrendingUp, CheckCircle2, Briefcase, Building2, ArrowRight, Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAlumniSignals, useFeatureFlag, type AlumniSignal } from "@/lib/supabase/hooks";

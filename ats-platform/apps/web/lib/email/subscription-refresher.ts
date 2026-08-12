@@ -34,7 +34,7 @@ export async function refreshExpiredSubscriptions(
   }
 
   if (!connections?.length) {
-    console.log("subscription-refresher: no subscriptions expiring soon");
+    console.info("subscription-refresher: no subscriptions expiring soon");
     return { renewed: 0, errors: 0 };
   }
 
@@ -62,7 +62,7 @@ export async function refreshExpiredSubscriptions(
         })
         .eq("id", connection.id);
 
-      console.log(
+      console.info(
         `subscription-refresher: renewed ${connection.provider} subscription for ${connection.id}, new expiry: ${renewed_sub.expiresAt}`
       );
       renewed++;

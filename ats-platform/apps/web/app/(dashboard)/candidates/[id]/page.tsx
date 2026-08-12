@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Mail, Phone, Link as Linkedin, MapPin, ChevronLeft, FileText, Briefcase, Star, Send, CircleCheck as CheckCircle2, Clock, Download, Building2, Calendar, ExternalLink, GraduationCap, Award, Sparkles, Signature as FileSignature, Kanban, Loader as Loader2, TrendingUp, Plus } from "lucide-react";
+import { Mail, Phone, Link as Linkedin, MapPin, ChevronLeft, FileText, Star, Send, Calendar, Sparkles, Signature as FileSignature, Kanban, Loader as Loader2, TrendingUp, Plus } from "lucide-react";
 import { useCandidate, useActivities, useTasks, useWorkHistory, useEducation, useEmailTimeline, useEmailConflicts } from "@/lib/supabase/hooks";
 import type { ActivityRecord, TaskRecord } from "@/lib/supabase/hooks";
 import { cn, getInitials, generateAvatarColor, formatSalary, STATUS_LABELS, STATUS_COLORS } from "@/lib/utils";
@@ -16,7 +16,6 @@ import { EmailComposeModal } from "@/components/outreach/email-compose-modal";
 import { SubmitToClientModal } from "@/components/candidates/submit-to-client-modal";
 import { ScheduleInterviewModal } from "@/components/pipeline/schedule-interview-modal";
 import { AICopilot } from "@/components/ai/ai-copilot";
-import type { CandidateContext } from "@/components/ai/ai-copilot";
 import { ResumeViewer } from "@/components/candidates/resume-viewer";
 // CandidateEmailTimeline removed — emails now surface in unified Activity tab
 import { TagEditor } from "@/components/candidates/tag-editor";
@@ -178,6 +177,27 @@ export default function CandidatePage() {
   const [aiOpen, setAiOpen]               = useState(false);
   const [brandedPackOpen, setBrandedPackOpen] = useState(false);
 
+  // Sync TaskRecord[] from hook → Task[] for TaskPanel UI type.
+  //
+  // Must stay above the early returns below: React requires every hook to run
+  // in the same order on every render. When this sat after the `loading` /
+  // `notFound` guards it was skipped on the first render and then ran on the
+  // next, shifting the hook order and corrupting sibling hook state.
+  useEffect(() => {
+    setTasks(rawTasks.map((r: TaskRecord): Task => ({
+      id:          r.id,
+      title:       r.title,
+      priority:    r.priority as TaskPriority,
+      status:      r.status as Task["status"],
+      dueDate:     r.dueDate,
+      assigneeId:  r.assigneeId,
+      assigneeName: r.assigneeName,
+      entityType:  r.entityType as Task["entityType"],
+      entityId:    r.entityId,
+      createdAt:   r.createdAt,
+    })));
+  }, [rawTasks]);
+
   if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -196,22 +216,6 @@ export default function CandidatePage() {
 
   const applications: { id: string; jobId: string; status: string }[] = [];
   const openTaskCount = tasks.filter((t) => t.status === "open").length;
-
-  // Sync TaskRecord[] from hook → Task[] for TaskPanel UI type
-  useEffect(() => {
-    setTasks(rawTasks.map((r: TaskRecord): Task => ({
-      id:          r.id,
-      title:       r.title,
-      priority:    r.priority as TaskPriority,
-      status:      r.status as Task["status"],
-      dueDate:     r.dueDate,
-      assigneeId:  r.assigneeId,
-      assigneeName: r.assigneeName,
-      entityType:  r.entityType as Task["entityType"],
-      entityId:    r.entityId,
-      createdAt:   r.createdAt,
-    })));
-  }, [rawTasks]);
 
   async function handleAddNote(text: string) {
     const result = await addActivity("note", text);

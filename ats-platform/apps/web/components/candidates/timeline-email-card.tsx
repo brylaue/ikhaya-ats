@@ -15,7 +15,7 @@
  * Stage 9.
  */
 
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import DOMPurify from "isomorphic-dompurify";
 import {
   Mail,

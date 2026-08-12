@@ -11,7 +11,7 @@
 import { useState } from "react";
 import {
   X, Sparkles, Loader2, Download, Copy, Check,
-  TrendingUp, MapPin, Building2, ChevronDown, ChevronUp,
+  TrendingUp, MapPin, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";

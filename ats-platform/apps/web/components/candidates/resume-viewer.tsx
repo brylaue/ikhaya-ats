@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import {
-  FileText, Download, Printer, Upload, X, CheckCircle2,
+  FileText, Download, Printer, Upload, X,
   MapPin, Mail, Phone, Linkedin, Building2, GraduationCap,
   Zap, LayoutTemplate, List, Sparkles, Loader2,
 } from "lucide-react";

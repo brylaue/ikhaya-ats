@@ -18,7 +18,7 @@ const SUPER_ADMIN_EMAILS = (process.env.SUPER_ADMIN_EMAILS ?? "")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 
-async function guard(req: NextRequest) {
+async function guard(_req: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },

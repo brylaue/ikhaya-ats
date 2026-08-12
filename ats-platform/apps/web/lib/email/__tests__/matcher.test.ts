@@ -3,7 +3,7 @@
  * Stage 9.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { tokenSetSimilarity } from "../matcher";
 
 // ─── tokenSetSimilarity (pure function, no DB needed) ────────────────────────
@@ -85,7 +85,7 @@ describe("matchThread", () => {
     const eqInner = vi.fn().mockReturnValue({ in: inFn });
     const eqOuter = vi.fn().mockReturnValue({ eq: eqInner });
     const selectFn = vi.fn().mockReturnValue({ eq: eqOuter });
-    const fromFn = vi.fn().mockReturnValue({ select: selectFn });
+    const _fromFn = vi.fn().mockReturnValue({ select: selectFn });
 
     // For the update call (conflict flagging)
     const updateEq = vi.fn().mockResolvedValue({ error: null });

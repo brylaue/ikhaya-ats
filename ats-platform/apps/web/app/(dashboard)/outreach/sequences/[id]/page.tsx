@@ -4,11 +4,10 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ChevronLeft, Mail, Clock, Users, Send, CheckCircle2,
+  ChevronLeft, Mail, Clock, Users,
   Play, Pause, Edit3, Copy, Trash2, Plus, Loader2,
   MoreHorizontal, X, Calendar, Zap, TrendingUp,
-  UserMinus, RotateCcw, AlertCircle, Search,
-  ArrowRight, BarChart2,
+  UserMinus, AlertCircle, Search, BarChart2,
 } from "lucide-react";
 import { cn, formatRelativeTime } from "@/lib/utils";
 import { toast } from "sonner";
@@ -42,7 +41,7 @@ function StatusBadge({ status }: { status: EnrollmentStatus }) {
   );
 }
 
-function StepBadge({ step }: { step: OutreachSequenceStep; index?: number }) {
+function _StepBadge({ step }: { step: OutreachSequenceStep; index?: number }) {
   if (step.type === "wait") {
     return (
       <div className="flex items-center gap-1.5 rounded-full border border-dashed border-border bg-muted/40 px-2.5 py-1 text-[10px] text-muted-foreground">
@@ -247,7 +246,7 @@ function EnrollmentRow({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const initials = enrollment.candidateName.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
-  const currentEmailStep = emailSteps[enrollment.currentStep];
+  const _currentEmailStep = emailSteps[enrollment.currentStep];
   const progressPct = emailSteps.length > 0 ? Math.round((enrollment.currentStep / emailSteps.length) * 100) : 0;
 
   useEffect(() => {
@@ -371,7 +370,7 @@ function StepAnalyticsPanel({
 
   return (
     <div className="space-y-0">
-      {steps.map((step, i) => {
+      {steps.map((step, _i) => {
         if (step.type === "wait") {
           return (
             <div key={step.id} className="flex items-center gap-3 px-5 py-2">
@@ -529,7 +528,7 @@ export default function SequenceDetailPage() {
     toast.success(`Removed ${e?.candidateName ?? "candidate"} from sequence`);
   }
 
-  const loading = seqsLoading || (!seq && !seqsLoading);
+  const _loading = seqsLoading || (!seq && !seqsLoading);
 
   if (seqsLoading) {
     return (

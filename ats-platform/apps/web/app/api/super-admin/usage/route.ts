@@ -31,7 +31,7 @@ const JOB_LIMITS: Record<string, number> = {
   enterprise: 999,
 };
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   const supabase = await createClient();
   const {
     data: { user },

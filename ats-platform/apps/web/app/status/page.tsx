@@ -3,7 +3,7 @@
  * No auth required. Shows system health, incidents, SLA commitment.
  */
 
-import { CheckCircle, AlertCircle, Clock } from "lucide-react";
+import { CheckCircle, AlertCircle } from "lucide-react";
 
 // In a real deployment these would come from a status DB or external provider
 const SERVICES = [

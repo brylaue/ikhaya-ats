@@ -14,11 +14,9 @@ import {
   BarChart2,
   List,
   FileText,
-  Plus,
   ArrowUpRight,
   Calendar,
   Building2,
-  Briefcase,
   Download,
 } from "lucide-react";
 import { cn, formatSalary, getInitials, generateAvatarColor } from "@/lib/utils";

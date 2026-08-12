@@ -9,6 +9,7 @@
  */
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   Building2,
   Users,
@@ -108,9 +109,9 @@ export default function SuperAdminOverviewPage() {
       <div className="mt-8 rounded-xl border border-slate-800 bg-slate-900 p-5">
         <h2 className="text-sm font-semibold text-white mb-3">Quick links</h2>
         <div className="flex gap-4 text-sm">
-          <a href="/super-admin/tenants" className="text-indigo-400 hover:text-indigo-300 transition-colors">
+          <Link href="/super-admin/tenants" className="text-indigo-400 hover:text-indigo-300 transition-colors">
             → Tenant List
-          </a>
+          </Link>
         </div>
       </div>
     </div>

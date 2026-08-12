@@ -91,7 +91,7 @@ function createLocalFileHeader(
   filename: string,
   size: number,
   crc32: number,
-  offset: number
+  _offset: number
 ): Buffer {
   const nameBuf = Buffer.from(filename, 'utf-8');
   const buf = Buffer.alloc(30 + nameBuf.length);

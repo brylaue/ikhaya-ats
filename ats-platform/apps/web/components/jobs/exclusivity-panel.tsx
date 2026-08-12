@@ -7,7 +7,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { Lock, LockOpen, AlertTriangle, Clock } from "lucide-react";
+import { Lock, LockOpen, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useJobExclusivity } from "@/lib/supabase/hooks";
 import { toast } from "sonner";

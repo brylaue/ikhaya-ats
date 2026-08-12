@@ -18,7 +18,7 @@ const SOURCE_OPTIONS = [
 
 export default function NewCandidatePage() {
   const { addCandidate } = useCandidates();
-  const { companies }    = useCompanies();
+  const { companies: _companies }    = useCompanies();
   const router           = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 

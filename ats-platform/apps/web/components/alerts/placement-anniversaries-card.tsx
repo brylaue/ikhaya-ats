@@ -15,7 +15,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  CalendarClock, RefreshCw, MoreHorizontal, X, Check, Clock3,
+  CalendarClock, RefreshCw, X, Check, Clock3,
   Users, Building2, ChevronRight, Loader2, Sparkles,
 } from "lucide-react";
 
@@ -165,7 +165,7 @@ export function PlacementAnniversariesCard({ limit = 8 }: { limit?: number }) {
     }
   }
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  useEffect(() => { load();   }, []);
 
   async function handleAction(id: string, action: "dismiss" | "engage" | "snooze") {
     setInFlight(id);

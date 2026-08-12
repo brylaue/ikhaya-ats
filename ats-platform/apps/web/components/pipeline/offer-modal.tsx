@@ -289,7 +289,7 @@ export function OfferModal({
   }, [feeType, parsedBase, parsedBonus, parsedPercent, parsedFlat]);
 
   const totalPackage = parsedBase + parsedBonus;
-  const isAccepted   = status === "accepted" || status === "verbal_accepted";
+  const _isAccepted   = status === "accepted" || status === "verbal_accepted";
   const isDeclined   = status === "declined";
 
   function buildOffer(): Offer {
@@ -330,7 +330,7 @@ export function OfferModal({
   }
 
   const cfg = STATUS_CFG[status];
-  const StatusIcon = cfg.icon;
+  const _StatusIcon = cfg.icon;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">

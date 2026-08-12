@@ -18,8 +18,8 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { DollarSign, Users, Briefcase, TrendingUp, TriangleAlert as AlertTriangle, CircleCheck as CheckCircle2, ArrowUpRight, Star, Target, Activity } from "lucide-react";
-import { cn, formatSalary } from "@/lib/utils";
+import { DollarSign, Users, Briefcase, CircleCheck as CheckCircle2, ArrowUpRight, Star } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { usePlacements, useJobs, useCompanies, useClientHealthScores, useRecruiterStats, useFeatureFlag } from "@/lib/supabase/hooks";
 import { FeatureGate } from "@/components/ui/feature-gate";
 

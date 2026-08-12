@@ -4,10 +4,9 @@ import { useState, useEffect } from "react";
 import {
   Mail, Play, Pause, Plus, ChevronRight, Clock,
   Users, BarChart2, CheckCircle2, Edit3, Copy, Trash2,
-  ArrowRight, Inbox, Send, AlertCircle, Zap, PenSquare,
-  Reply, ReplyAll, Forward, Star, StarOff, Archive,
-  MoveRight, UserCheck, Calendar, ChevronDown, Search,
-  Filter, RefreshCw, MoreHorizontal, Paperclip, Tag,
+  ArrowRight, Inbox, Send, Zap, PenSquare,
+  Reply, Forward, Star, StarOff, Archive,
+  MoveRight, UserCheck, Calendar, ChevronDown, Search, RefreshCw, Paperclip, Tag,
   Link2, Loader2,
 } from "lucide-react";
 import Link from "next/link";
@@ -74,7 +73,7 @@ interface InboxThread {
 
 // ─── Step Pill ────────────────────────────────────────────────────────────────
 
-function StepBadge({ step, index }: { step: SequenceStep; index: number }) {
+function _StepBadge({ step, index }: { step: SequenceStep; index: number }) {
   if (step.type === "wait") {
     return (
       <div className="flex items-center gap-1.5 rounded-full border border-dashed border-border bg-muted/50 px-2.5 py-1 text-[10px] text-muted-foreground">
@@ -297,7 +296,7 @@ function SequenceDetail({ seq, onClose, onEnroll, onClone, onDelete, onEdit }: {
 
 // ─── Mock seed sequences ──────────────────────────────────────────────────────
 
-const SEED_SEQUENCES: EmailSequence[] = [
+const _SEED_SEQUENCES: EmailSequence[] = [
   {
     id: "seq1",
     name: "Senior Engineering Outreach",
@@ -492,7 +491,7 @@ function SequenceBuilderModal({ onClose, onSave, initialSeq, onUpdate }: Sequenc
     setSteps((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
   }
 
-  function updateWaitAfter(emailId: string, days: number) {
+  function _updateWaitAfter(emailId: string, days: number) {
     const idx = steps.findIndex((s) => s.id === emailId);
     const nextStep = steps[idx + 1];
     if (nextStep?.type === "wait") {
@@ -794,7 +793,7 @@ function ThreadListItem({
   isSelected,
   onSelect,
   onStar,
-  onArchive,
+  onArchive: _onArchive,
 }: {
   thread: InboxThread;
   isSelected: boolean;
@@ -1415,7 +1414,7 @@ export default function OutreachPage() {
   const [composeOpen, setComposeOpen]         = useState(false);
   const [composeTo, setComposeTo]             = useState<EmailRecipient[]>([]);
   const [composeSubject, setComposeSubject]   = useState("");
-  const [composeBody, setComposeBody]         = useState("");
+  const [_composeBody, setComposeBody]         = useState("");
 
   // ─── Real data hooks ───────────────────────────────────────────────────────
   const { isConnected, loading: connectionsLoading } = useProviderConnections();

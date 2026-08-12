@@ -998,7 +998,7 @@ export function useWorkHistory(candidateId: string) {
       .single();
 
     if (error || !data) { console.error(error); return null; }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     const record: WorkHistoryRecord = {
       id: data.id, candidateId: data.candidate_id, company: data.company, title: data.title,
       startDate: data.start_date, endDate: data.end_date ?? null, location: data.location ?? null,
@@ -3612,7 +3612,7 @@ function mapTemplate(r: any): ScorecardTemplate {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function mapSubmission(r: any): ScorecardSubmission {
+function _mapSubmission(r: any): ScorecardSubmission {
   return {
     id:                r.id,
     agencyId:          r.agency_id,

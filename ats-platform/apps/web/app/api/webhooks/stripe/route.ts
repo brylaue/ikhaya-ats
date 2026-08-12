@@ -108,7 +108,7 @@ function extractAgencyId(event: Stripe.Event): string | null {
   return meta?.agency_id ?? null;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 type ServiceSupabase = Awaited<ReturnType<typeof import("@/lib/supabase/service")["createServiceClient"]>>;
 
 async function handleCheckoutCompleted(supabase: ServiceSupabase, session: Stripe.Checkout.Session) {

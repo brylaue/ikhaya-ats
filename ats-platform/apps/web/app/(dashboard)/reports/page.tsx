@@ -1,20 +1,16 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
 import {
   FileText,
   Download,
   Send,
   TrendingUp,
   Users,
-  Calendar,
   Building2,
   BadgeCheck,
-  ChevronRight,
   Clock,
   BarChart2,
-  Star,
   Filter,
   Eye,
   Printer,
@@ -93,7 +89,7 @@ const PERIOD_LABELS: Record<Period, string> = {
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
+function _SectionHeader({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between mb-4">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -111,10 +107,10 @@ interface PlacementsPreviewProps {
   clientFilter: string;
 }
 
-function PlacementsReportPreview({ placements, loading, period, clientFilter }: PlacementsPreviewProps) {
+function PlacementsReportPreview({ placements, loading, period: _period, clientFilter }: PlacementsPreviewProps) {
   const filtered = clientFilter === "all" ? placements : placements.filter((p) => p.clientId === clientFilter);
   const totalFees = filtered.reduce((s, p) => s + p.feeAmount, 0);
-  const avgDays   = 0; // daysToFill not stored on PlacementRecord — shown as "—" until added
+  const _avgDays   = 0; // daysToFill not stored on PlacementRecord — shown as "—" until added
 
   if (loading) {
     return <div className="flex items-center justify-center py-12 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin mr-2" />Loading placements…</div>;

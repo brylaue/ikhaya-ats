@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { Phone, Video, Plus, Clock, ChevronDown, ChevronUp, X, ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { Phone, Video, Plus, Clock, ChevronDown, ChevronUp, ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useActivityLog, type ActivityLogType, type ActivityDirection, type ActivityOutcomeTag } from "@/lib/supabase/hooks";
 import { toast } from "sonner";

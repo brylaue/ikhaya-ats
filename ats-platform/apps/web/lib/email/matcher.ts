@@ -11,7 +11,7 @@
  */
 
 import { SupabaseClient } from "@supabase/supabase-js";
-import type { FullMessage, MessageRef, MatchStrategy, MatchStatus } from "@/types/email/provider";
+import type { FullMessage, MatchStrategy, MatchStatus } from "@/types/email/provider";
 import type { Database } from "@/types/supabase";
 
 // ─── Types ───────────────────────────────────────────────────────────────────

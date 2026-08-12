@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
-  Mail, Power, PowerOff, Trash2, Shield, RefreshCw,
-  ExternalLink, AlertTriangle, Check, X,
+  Mail, Trash2, Shield,
+  ExternalLink, AlertTriangle, Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -221,7 +221,7 @@ function ProviderCard({
 }) {
   const meta = PROVIDER_META[provider];
   const [toggling, setToggling] = useState(false);
-  const [disconnecting, setDisconnecting] = useState(false);
+  const [_disconnecting, setDisconnecting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
 

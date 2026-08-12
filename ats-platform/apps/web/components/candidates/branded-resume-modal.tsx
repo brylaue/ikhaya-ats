@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  X, Printer, Download, Loader2, FileText,
-  MapPin, Mail, Phone, Globe, Briefcase, GraduationCap,
-  Tag, ChevronDown, Check,
+  X, Printer, Loader2, FileText,
+  MapPin, Mail, Phone, Briefcase,
+  Tag, Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";

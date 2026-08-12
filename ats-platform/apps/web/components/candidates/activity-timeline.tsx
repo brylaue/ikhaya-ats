@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   Mail, Phone, Send, ArrowRight,
-  StickyNote, CheckCircle2, Briefcase, UserCheck,
-  Filter, Plus, Loader2, Check, ArrowDown, ArrowUp,
+  StickyNote, CheckCircle2, Briefcase, UserCheck, Plus, Loader2, Check,
 } from "lucide-react";
 import { TimelineEmailCard, type TimelineEmailMessage } from "@/components/candidates/timeline-email-card";
-import { cn, formatRelativeTime, formatDate, getInitials, generateAvatarColor } from "@/lib/utils";
+import { cn, formatRelativeTime, formatDate } from "@/lib/utils";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { SaveIndicator } from "@/components/ui/save-indicator";
 import type { Activity, ActivityType } from "@/types";
@@ -178,7 +177,7 @@ export function ActivityTimeline({ activities, onAddNote, draftKey, emailMessage
   filteredItems.sort((a, b) => b.sortTime - a.sortTime);
 
   // Keep the old filtered for backward compat in grouping
-  const filtered = activeFilters.length
+  const _filtered = activeFilters.length
     ? activities.filter((a) => activeFilters.includes(a.type))
     : activities;
 

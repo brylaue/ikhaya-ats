@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback } from "react";
 import {
   Sparkles, X, Copy, Check, ChevronDown, ChevronRight,
-  Zap, MessageSquare, ClipboardList, FileText, Briefcase,
+  Zap, MessageSquare, ClipboardList, FileText,
   TrendingUp, AlertCircle, CheckCircle2, RefreshCw, Send,
-  Lightbulb, Target, Users, Star,
+  Lightbulb, Target, Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";

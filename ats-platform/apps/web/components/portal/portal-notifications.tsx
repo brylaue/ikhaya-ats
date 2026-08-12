@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Bell, Check, ChevronRight, User2 } from "lucide-react";
+import { Bell, Check, User2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PortalSubmission } from "@/lib/supabase/hooks";
 

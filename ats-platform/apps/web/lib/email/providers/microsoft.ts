@@ -204,7 +204,7 @@ export class MicrosoftProvider implements EmailProvider {
 
     const expiresInSeconds = tokens.expires_in || 3600;
     const now = new Date();
-    const accessTokenExpiresAt = new Date(now.getTime() + expiresInSeconds * 1000).toISOString();
+    const _accessTokenExpiresAt = new Date(now.getTime() + expiresInSeconds * 1000).toISOString();
 
     const connection: ProviderConnection = {
       id: "",
@@ -262,9 +262,6 @@ export class MicrosoftProvider implements EmailProvider {
     const { createClient } = await import("@/lib/supabase/server");
     const supabase = await createClient();
 
-    let refreshToken: string;
-    let currentRevision: number;
-
     // Always read the current revision from DB (in-memory conn may be stale)
     const { data: liveRow, error: readErr } = await supabase
       .from("provider_connections")
@@ -276,9 +273,9 @@ export class MicrosoftProvider implements EmailProvider {
       throw new ProviderError("Connection not found", "not_found");
     }
 
-    currentRevision = (liveRow.token_revision as number | null) ?? 1;
+    const currentRevision = (liveRow.token_revision as number | null) ?? 1;
     // Prefer the DB's current ciphertext over any stale value passed on conn
-    refreshToken = await decrypt(liveRow.refresh_token_secret_ref as string);
+    const refreshToken = await decrypt(liveRow.refresh_token_secret_ref as string);
 
     const tenant = conn.msTenantId || "common";
 
@@ -560,7 +557,7 @@ export class MicrosoftProvider implements EmailProvider {
 
     // Determine direction
     const userEmail = conn.email.toLowerCase();
-    const direction = fromAddr === userEmail ? "outbound" : "inbound";
+    const _direction = fromAddr === userEmail ? "outbound" : "inbound";
 
     return {
       providerMessageId,

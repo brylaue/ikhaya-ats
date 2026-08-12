@@ -11,7 +11,7 @@ interface SyncStats {
 }
 
 export function AdminEmailSection() {
-  const router = useRouter();
+  const _router = useRouter();
   const [stats, setStats] = useState<SyncStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOwner, setIsOwner] = useState(false);

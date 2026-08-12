@@ -12,7 +12,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<{ success: b
   // In production, integrate with your transactional email provider (e.g. Resend, SendGrid, Postmark).
   // This stub logs to console in development and returns success.
   if (process.env.NODE_ENV === "development") {
-    console.log("[email/send] Would send email:", { to, from, subject, text: text ?? html.replace(/<[^>]+>/g, "") });
+    console.info("[email/send] Would send email:", { to, from, subject, text: text ?? html.replace(/<[^>]+>/g, "") });
     return { success: true };
   }
 
@@ -37,6 +37,6 @@ export async function sendEmail(options: SendEmailOptions): Promise<{ success: b
   // }
   // return { success: true };
 
-  console.log("[email/send] Email send not configured for production. To:", to, "Subject:", subject);
+  console.info("[email/send] Email send not configured for production. To:", to, "Subject:", subject);
   return { success: true };
 }

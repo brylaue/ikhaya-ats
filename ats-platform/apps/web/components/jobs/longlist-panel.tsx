@@ -10,8 +10,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  ListChecks, Plus, ArrowRight, ChevronRight, Star, Trash2,
-  MapPin, Briefcase,
+  ListChecks, Plus, ArrowRight, Star, Trash2,
+  MapPin,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useJobLonglist, type LonglistType } from "@/lib/supabase/hooks";

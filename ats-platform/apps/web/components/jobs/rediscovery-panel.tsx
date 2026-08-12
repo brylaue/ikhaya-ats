@@ -8,7 +8,6 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { RefreshCw, MapPin, Briefcase, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { cn } from "@/lib/utils";
 
 interface SilverMedalist {
   candidateId:  string;

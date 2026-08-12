@@ -3,8 +3,8 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  ChevronLeft, Plus, Target, Trash2, Pencil, Loader2,
-  Building2, Users, Tag, Star, X, Check,
+  ChevronLeft, Plus, Target, Trash2, Loader2,
+  Building2, X,
 } from "lucide-react";
 import {
   useTargetAccounts, useTargetAccountMembers, useCompanies, useFeatureFlag,
@@ -79,7 +79,7 @@ interface AddCompanyPickerProps {
   onClose:       () => void;
 }
 
-function AddCompanyPicker({ listId, existingIds, onAdd, onClose }: AddCompanyPickerProps) {
+function AddCompanyPicker({ listId: _listId, existingIds, onAdd, onClose }: AddCompanyPickerProps) {
   const { companies } = useCompanies();
   const [search, setSearch] = useState("");
   const [saving, setSaving] = useState<string | null>(null);

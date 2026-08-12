@@ -111,7 +111,6 @@ export function checkApiKeyRateLimit(
   const bucket = apiKeyBuckets.get(keyId) ?? [];
   const fresh  = bucket.filter((t) => t > cutoff);
 
-  const resetAt   = Math.ceil((now + (fresh[0] ? fresh[0] + windowMs - now : windowMs)) / 1000);
   const actualReset = Math.floor((now + windowMs) / 1000);
 
   if (fresh.length >= limit) {

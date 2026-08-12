@@ -9,7 +9,6 @@
 
 import { useState } from "react";
 import { Send, Copy, RefreshCw, XCircle, Eye, CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useCandidatePortalInvite } from "@/lib/supabase/hooks";
 import { toast } from "sonner";
 
@@ -23,7 +22,7 @@ export function CandidatePortalInviteButton({ applicationId, candidateId, jobId 
   const { invite, loading, isActive, portalUrl, sendInvite, revokeInvite } = useCandidatePortalInvite(applicationId);
   const [sending, setSending] = useState(false);
   const [revoking, setRevoking] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
+  const [_showDetails, setShowDetails] = useState(false);
 
   async function handleSend() {
     setSending(true);

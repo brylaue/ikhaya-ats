@@ -11,7 +11,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Plus, Users, GitBranch, CheckCircle2, Clock, XCircle,
-  Gift, ChevronLeft, UserCheck, Building2,
+  Gift, UserCheck, Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useReferrals, useFeatureFlag, type Referral } from "@/lib/supabase/hooks";
@@ -272,7 +272,7 @@ export default function ReferralsPage() {
               {filtered.map((r) => {
                 const statusCfg = STATUS_CONFIG[r.status];
                 const byCfg    = BY_TYPE_CONFIG[r.referredByType];
-                const StatusIcon = statusCfg.icon;
+                const _StatusIcon = statusCfg.icon;
                 const ByIcon     = byCfg.icon;
 
                 return (

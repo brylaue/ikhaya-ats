@@ -3,7 +3,7 @@
  * Run: node --experimental-strip-types --test apps/web/lib/email/__tests__/encryption.test.ts
  */
 
-import { describe, it, beforeEach } from "node:test";
+import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, createCipheriv, createDecipheriv } from "crypto";
 
@@ -14,7 +14,7 @@ const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
 
 const TEST_KEY = randomBytes(32);
-const TEST_KEY_B64 = TEST_KEY.toString("base64");
+const _TEST_KEY_B64 = TEST_KEY.toString("base64");
 
 function encryptToken(plaintext: string): string {
   const iv = randomBytes(IV_LENGTH);

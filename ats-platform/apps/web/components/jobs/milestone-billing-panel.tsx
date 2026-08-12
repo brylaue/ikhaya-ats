@@ -190,7 +190,7 @@ export function MilestoneBillingPanel({ jobId, retainedFee }: MilestoneBillingPa
   }
 
   const remainingPct = Math.max(0, 100 - totalPct);
-  const editMilestone = milestones.find((m) => m.id === editId);
+  const _editMilestone = milestones.find((m) => m.id === editId);
 
   return (
     <div className="space-y-4">
@@ -266,7 +266,7 @@ export function MilestoneBillingPanel({ jobId, retainedFee }: MilestoneBillingPa
           />
         );
 
-        const cfg = STATUS_CFG[m.status];
+        const _cfg = STATUS_CFG[m.status];
         const isOverdue = m.dueDate && m.status === "pending" && new Date(m.dueDate) < new Date();
 
         return (

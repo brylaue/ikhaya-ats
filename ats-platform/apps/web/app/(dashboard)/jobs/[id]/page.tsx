@@ -154,7 +154,7 @@ function MatchTab({ scoredCandidates, jobTitle, onAddToPipeline, aiScores, onReq
   const [expandedId, setExpandedId]     = useState<string | null>(null);
   const [shortlisted, setShortlisted]     = useState<Set<string>>(new Set());
   const [shortlistMode, setShortlistMode] = useState(false);
-  const [shortlistOpen, setShortlistOpen] = useState(false); // US-384 ShortlistModal
+  const [_shortlistOpen, setShortlistOpen] = useState(false); // US-384 ShortlistModal
 
   const filtered = useMemo(() =>
     scoredCandidates.filter((m) => m.score >= minScore),
@@ -261,7 +261,7 @@ function MatchTab({ scoredCandidates, jobTitle, onAddToPipeline, aiScores, onReq
               const isAdded    = added.has(c.id);
               const isExpanded = expandedId === c.id;
               const isShortlisted = shortlisted.has(c.id);
-              const scoreColor =
+              const _scoreColor =
                 m.score >= 75 ? "text-emerald-600" :
                 m.score >= 55 ? "text-violet-600"  :
                                 "text-amber-600";
@@ -502,6 +502,139 @@ export default function JobDetailPage() {
     [entries, dbStages, params.id]
   );
 
+  // ── Talent match scoring (run when match tab is active) ─────────────────────
+  //
+  // These hooks must stay above the loading / not-found early returns below.
+  // React requires hooks to run in the same order on every render; when this
+  // block sat after those returns it was skipped while the job was loading and
+  // then ran once it resolved, shifting hook order mid-mount.
+
+  const existingCandidateIds = applications.map((a) => a.candidateId);
+
+  const { candidates: allCandidates } = useCandidates();
+  const { scores: aiScores, generating: aiGenerating, requestEmbedding } = useAiMatchScores(params.id);
+  const aiScoreMap = useMemo(
+    () => new Map(aiScores.map((s) => [s.candidateId, s.score])),
+    [aiScores]
+  );
+
+  const scoredCandidates = useMemo(() => {
+    if (!job) return [];
+
+    const jobTitle    = job.title.toLowerCase();
+    const jobLocation = (job.location ?? "").toLowerCase();
+    const salMin      = job.salaryMin ?? 0;
+    const salMax      = job.salaryMax ?? 999_999;
+
+    // Infer required skill keywords from job title
+    const TITLE_SKILL_MAP: Record<string, string[]> = {
+      engineer:   ["python","typescript","javascript","react","node","aws","go","java","rust","sql"],
+      frontend:   ["react","typescript","css","vue","javascript","nextjs","tailwind"],
+      backend:    ["python","node","go","java","postgres","sql","redis","aws","docker"],
+      fullstack:  ["react","typescript","python","node","postgres","aws"],
+      "product manager": ["roadmap","agile","jira","strategy","analytics","sql","stakeholder"],
+      "data scientist": ["python","ml","machine learning","sql","pandas","statistics","tensorflow"],
+      design:     ["figma","sketch","ux","user research","prototyping","design systems"],
+      director:   ["leadership","strategy","stakeholder","p&l","hiring","management"],
+      vp:         ["leadership","strategy","p&l","hiring","executive","management","board"],
+      cto:        ["leadership","engineering","architecture","hiring","strategy","board","roadmap"],
+      cfo:        ["finance","accounting","gaap","forecasting","fundraising","m&a"],
+      cro:        ["sales","revenue","go-to-market","forecasting","crm","pipeline"],
+      marketing:  ["seo","analytics","campaigns","brand","content","growth","paid media"],
+      recruiter:  ["sourcing","boolean","linkedin","ats","stakeholder","talent acquisition"],
+    };
+
+    const requiredSkills: string[] = [];
+    for (const [keyword, skills] of Object.entries(TITLE_SKILL_MAP)) {
+      if (jobTitle.includes(keyword)) {
+        requiredSkills.push(...skills);
+      }
+    }
+
+    return allCandidates
+      .filter((c) => !existingCandidateIds.includes(c.id) && c.status !== "do_not_contact")
+      .map((c) => {
+        let score = 0;
+        const matched: string[] = [];
+        const missing: string[] = [];
+        const reasons: string[] = [];
+
+        // Title relevance (+30)
+        const cTitle = (c.currentTitle ?? "").toLowerCase();
+        const titleWords = jobTitle.split(/\s+/).filter((w) => w.length > 3);
+        const titleHits  = titleWords.filter((w) => cTitle.includes(w));
+        if (titleHits.length >= 2) {
+          score += 30;
+          reasons.push("Title closely matches the role");
+        } else if (titleHits.length === 1) {
+          score += 15;
+          reasons.push("Title partially aligns with the role");
+        }
+
+        // Skills (+5 per match, up to +40)
+        const candidateSkills = (c.skills ?? []).map((cs) => cs.skill.name.toLowerCase());
+        let skillPts = 0;
+        for (const sk of requiredSkills.slice(0, 10)) {
+          const hits = candidateSkills.some((cs) => cs.includes(sk) || sk.includes(cs.split(" ")[0]));
+          if (hits) {
+            matched.push(sk);
+            skillPts = Math.min(skillPts + 5, 40);
+          } else {
+            missing.push(sk);
+          }
+        }
+        score += skillPts;
+        if (matched.length > 0) reasons.push(`Skilled in ${matched.slice(0, 3).join(", ")}`);
+
+        // Availability (+12 / -8)
+        if (c.status === "active") {
+          score += 12;
+          reasons.push("Actively looking");
+        } else if (c.status === "passive") {
+          score += 4;
+        } else if (c.status === "not_looking") {
+          score -= 8;
+        }
+
+        // Location match (+8)
+        const cCity = (c.location?.city ?? "").toLowerCase();
+        const _cState = (c.location?.state ?? "").toLowerCase();
+        if (jobLocation && (jobLocation.includes(cCity) || cCity.includes(jobLocation.split(",")[0]))) {
+          score += 8;
+          reasons.push("Based in target location");
+        } else if (c.openToRemote && (jobLocation.includes("remote") || jobLocation === "")) {
+          score += 6;
+          reasons.push("Open to remote");
+        } else if (cCity) {
+          reasons.push(`Located in ${[c.location?.city, c.location?.state].filter(Boolean).join(", ")}`);
+        }
+
+        // Salary alignment (+8)
+        const desired = c.desiredSalary ?? 0;
+        if (desired > 0 && salMax > 0 && desired <= salMax * 1.1 && desired >= salMin * 0.85) {
+          score += 8;
+          reasons.push("Salary expectations aligned");
+        }
+
+        // Recent activity boost (+4)
+        if (c.lastActivityAt) {
+          const daysSince = Math.floor((Date.now() - new Date(c.lastActivityAt).getTime()) / 86_400_000);
+          if (daysSince <= 14) score += 4;
+        }
+
+        // Clamp
+        const finalScore = Math.max(5, Math.min(99, score));
+        return {
+          candidate: c,
+          score:     finalScore,
+          matched:   [...new Set(matched)].slice(0, 5),
+          missing:   [...new Set(missing)].slice(0, 4),
+          reasons:   reasons.slice(0, 3),
+        };
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [job, allCandidates, existingCandidateIds]);
+
   // ── Loading / not-found states ───────────────────────────────────────────────
 
   if (loading) {
@@ -525,7 +658,6 @@ export default function JobDetailPage() {
 
   const daysOpen             = Math.floor((Date.now() - new Date(job.createdAt).getTime()) / 86_400_000);
   const firstStageId         = pipeline[0]?.id ?? "";
-  const existingCandidateIds = applications.map((a) => a.candidateId);
   const scorecardedIds       = new Set(scorecards.map((sc) => sc.applicationId));
 
   const statusColors: Record<string, string> = {
@@ -615,131 +747,6 @@ export default function JobDetailPage() {
     );
   }
 
-  // ── Talent match scoring (run when match tab is active) ─────────────────────
-
-  const { candidates: allCandidates } = useCandidates();
-  const { scores: aiScores, generating: aiGenerating, requestEmbedding } = useAiMatchScores(params.id);
-  const aiScoreMap = useMemo(
-    () => new Map(aiScores.map((s) => [s.candidateId, s.score])),
-    [aiScores]
-  );
-
-  const scoredCandidates = useMemo(() => {
-    if (!job) return [];
-
-    const jobTitle    = job.title.toLowerCase();
-    const jobLocation = (job.location ?? "").toLowerCase();
-    const salMin      = job.salaryMin ?? 0;
-    const salMax      = job.salaryMax ?? 999_999;
-
-    // Infer required skill keywords from job title
-    const TITLE_SKILL_MAP: Record<string, string[]> = {
-      engineer:   ["python","typescript","javascript","react","node","aws","go","java","rust","sql"],
-      frontend:   ["react","typescript","css","vue","javascript","nextjs","tailwind"],
-      backend:    ["python","node","go","java","postgres","sql","redis","aws","docker"],
-      fullstack:  ["react","typescript","python","node","postgres","aws"],
-      "product manager": ["roadmap","agile","jira","strategy","analytics","sql","stakeholder"],
-      "data scientist": ["python","ml","machine learning","sql","pandas","statistics","tensorflow"],
-      design:     ["figma","sketch","ux","user research","prototyping","design systems"],
-      director:   ["leadership","strategy","stakeholder","p&l","hiring","management"],
-      vp:         ["leadership","strategy","p&l","hiring","executive","management","board"],
-      cto:        ["leadership","engineering","architecture","hiring","strategy","board","roadmap"],
-      cfo:        ["finance","accounting","gaap","forecasting","fundraising","m&a"],
-      cro:        ["sales","revenue","go-to-market","forecasting","crm","pipeline"],
-      marketing:  ["seo","analytics","campaigns","brand","content","growth","paid media"],
-      recruiter:  ["sourcing","boolean","linkedin","ats","stakeholder","talent acquisition"],
-    };
-
-    const requiredSkills: string[] = [];
-    for (const [keyword, skills] of Object.entries(TITLE_SKILL_MAP)) {
-      if (jobTitle.includes(keyword)) {
-        requiredSkills.push(...skills);
-      }
-    }
-
-    return allCandidates
-      .filter((c) => !existingCandidateIds.includes(c.id) && c.status !== "do_not_contact")
-      .map((c) => {
-        let score = 0;
-        const matched: string[] = [];
-        const missing: string[] = [];
-        const reasons: string[] = [];
-
-        // Title relevance (+30)
-        const cTitle = (c.currentTitle ?? "").toLowerCase();
-        const titleWords = jobTitle.split(/\s+/).filter((w) => w.length > 3);
-        const titleHits  = titleWords.filter((w) => cTitle.includes(w));
-        if (titleHits.length >= 2) {
-          score += 30;
-          reasons.push("Title closely matches the role");
-        } else if (titleHits.length === 1) {
-          score += 15;
-          reasons.push("Title partially aligns with the role");
-        }
-
-        // Skills (+5 per match, up to +40)
-        const candidateSkills = (c.skills ?? []).map((cs) => cs.skill.name.toLowerCase());
-        let skillPts = 0;
-        for (const sk of requiredSkills.slice(0, 10)) {
-          const hits = candidateSkills.some((cs) => cs.includes(sk) || sk.includes(cs.split(" ")[0]));
-          if (hits) {
-            matched.push(sk);
-            skillPts = Math.min(skillPts + 5, 40);
-          } else {
-            missing.push(sk);
-          }
-        }
-        score += skillPts;
-        if (matched.length > 0) reasons.push(`Skilled in ${matched.slice(0, 3).join(", ")}`);
-
-        // Availability (+12 / -8)
-        if (c.status === "active") {
-          score += 12;
-          reasons.push("Actively looking");
-        } else if (c.status === "passive") {
-          score += 4;
-        } else if (c.status === "not_looking") {
-          score -= 8;
-        }
-
-        // Location match (+8)
-        const cCity = (c.location?.city ?? "").toLowerCase();
-        const cState = (c.location?.state ?? "").toLowerCase();
-        if (jobLocation && (jobLocation.includes(cCity) || cCity.includes(jobLocation.split(",")[0]))) {
-          score += 8;
-          reasons.push("Based in target location");
-        } else if (c.openToRemote && (jobLocation.includes("remote") || jobLocation === "")) {
-          score += 6;
-          reasons.push("Open to remote");
-        } else if (cCity) {
-          reasons.push(`Located in ${[c.location?.city, c.location?.state].filter(Boolean).join(", ")}`);
-        }
-
-        // Salary alignment (+8)
-        const desired = c.desiredSalary ?? 0;
-        if (desired > 0 && salMax > 0 && desired <= salMax * 1.1 && desired >= salMin * 0.85) {
-          score += 8;
-          reasons.push("Salary expectations aligned");
-        }
-
-        // Recent activity boost (+4)
-        if (c.lastActivityAt) {
-          const daysSince = Math.floor((Date.now() - new Date(c.lastActivityAt).getTime()) / 86_400_000);
-          if (daysSince <= 14) score += 4;
-        }
-
-        // Clamp
-        const finalScore = Math.max(5, Math.min(99, score));
-        return {
-          candidate: c,
-          score:     finalScore,
-          matched:   [...new Set(matched)].slice(0, 5),
-          missing:   [...new Set(missing)].slice(0, 4),
-          reasons:   reasons.slice(0, 3),
-        };
-      })
-      .sort((a, b) => b.score - a.score);
-  }, [job, allCandidates, existingCandidateIds]);
 
   return (
     <div className="flex flex-col h-screen overflow-hidden">

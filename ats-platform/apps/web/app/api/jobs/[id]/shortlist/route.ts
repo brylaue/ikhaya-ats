@@ -148,7 +148,7 @@ export async function POST(
     ].filter(Boolean).join("\n");
   }).join("\n\n---\n\n");
 
-  let summaryMap = new Map<string, string>();
+  const summaryMap = new Map<string, string>();
   try {
     const raw = await callClaude(
       BATCH_SYSTEM,

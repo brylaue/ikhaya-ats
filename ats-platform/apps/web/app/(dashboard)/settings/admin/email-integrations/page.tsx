@@ -10,11 +10,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import {
-  Mail, Shield, AlertTriangle, RefreshCw, Activity,
-  Users, Zap, Clock, Filter, X,
+  Mail, Shield, AlertTriangle, RefreshCw,
+  Users, Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -244,7 +243,7 @@ function MsTenantPanel({ tenants }: { tenants: MsTenantRow[] }) {
 
 function ConnectionBadge({
   state,
-  provider,
+  provider: _provider,
 }: {
   state: ProviderState;
   provider: string;
@@ -426,7 +425,7 @@ export default function AdminEmailIntegrationsPage() {
   const { users, kpis, msTenants, loading, unauthorized, refresh } =
     useAdminData();
   const [filter, setFilter] = useState<FilterChip>("all");
-  const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const [_disconnecting, setDisconnecting] = useState<string | null>(null);
 
   async function handleForceDisconnect(
     userId: string,

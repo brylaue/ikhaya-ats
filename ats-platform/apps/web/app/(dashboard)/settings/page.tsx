@@ -234,7 +234,7 @@ function TeamSettings() {
   const [inviteRole,       setInviteRole]       = useState("recruiter");
   const [inviting,         setInviting]         = useState(false);
   const [currentUserId,    setCurrentUserId]    = useState<string | null>(null);
-  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
+  const [_currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
   const [accessToken,      setAccessToken]      = useState<string | null>(null);
   const [canManageTeam,    setCanManageTeam]    = useState(false);
 
@@ -1728,7 +1728,7 @@ function toSnakeCase(s: string) {
 
 function CustomFieldsSettings() {
   const [activeEntity, setActiveEntity] = useState<CustomFieldEntity>("candidate");
-  const { defs, loading, createField, deleteField, updateField } = useCustomFieldDefinitions(activeEntity);
+  const { defs, loading, createField, deleteField, updateField: _updateField } = useCustomFieldDefinitions(activeEntity);
 
   const [adding,       setAdding]       = useState(false);
   const [newName,      setNewName]      = useState("");

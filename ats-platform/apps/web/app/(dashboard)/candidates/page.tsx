@@ -3,16 +3,15 @@
 import { useState, useCallback, useRef } from "react";
 import type { CandidateSearchResult } from "@/app/api/candidates/search/route";
 import { useRouter } from "next/navigation";
-import { Plus, Search, Users, SlidersHorizontal, Bell, BellOff, BookmarkPlus, Bookmark, X, ChevronDown, Check, Upload, Mail, Download, GitMerge, Sparkles, Loader as Loader2, Code as Code2, Copy, ChevronRight } from "lucide-react";
+import { Plus, Search, Users, Bell, BellOff, BookmarkPlus, Bookmark, X, Upload, Mail, Download, GitMerge, Sparkles, Loader as Loader2, Code as Code2, Copy, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { CandidateTable } from "@/components/candidates/candidate-table";
-import { useCandidates, usePendingEmailMatches, useSavedSearches, useTags, useDuplicates, type NewCandidateInput, type SavedSearch } from "@/lib/supabase/hooks";
+import { useCandidates, usePendingEmailMatches, useSavedSearches, useTags, useDuplicates, type SavedSearch } from "@/lib/supabase/hooks";
 import { AddCandidateModal, type NewCandidateData } from "@/components/candidates/add-candidate-modal";
 import { CandidateImportModal } from "@/components/candidates/import-modal";
 import { FuzzyReviewInbox } from "@/components/email/FuzzyReviewInbox";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import type { Candidate } from "@/types";
 
 // ─── Save Search Modal ────────────────────────────────────────────────────────
 

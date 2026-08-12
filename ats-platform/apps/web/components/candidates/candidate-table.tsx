@@ -22,7 +22,6 @@ import {
   generateAvatarColor,
   STATUS_LABELS,
   STATUS_COLORS,
-  truncate,
 } from "@/lib/utils";
 import {
   ArrowUpDown,
@@ -32,9 +31,7 @@ import {
   Linkedin,
   MoreHorizontal,
   MapPin,
-  Star,
   CheckCircle2,
-  Circle,
   Columns2,
   Users,
   Download,

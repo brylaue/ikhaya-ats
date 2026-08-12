@@ -19,7 +19,6 @@ import {
   FileSignature,
   Zap,
   Building2,
-  BarChart2,
   Loader2,
   Phone,
   Send,

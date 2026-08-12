@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { X, Check, XCircle, Mail, User, Loader2, Inbox } from "lucide-react";
+import { X, Check, XCircle, Mail, Loader2, Inbox } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { cn, getInitials, generateAvatarColor, formatRelativeTime } from "@/lib/utils";
 

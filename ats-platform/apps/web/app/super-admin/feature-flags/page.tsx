@@ -9,7 +9,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { Search, ToggleLeft, ToggleRight, RotateCcw, ChevronDown } from "lucide-react";
+import { Search, ToggleLeft, ToggleRight, RotateCcw } from "lucide-react";
 
 // ─── Feature catalogue (mirrors lib/feature-flags.ts FeatureKey) ─────────────
 

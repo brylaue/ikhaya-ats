@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
-  X, Send, ChevronRight, Check, Briefcase, Building2,
-  User, Star, AlertCircle, ArrowRight, FileText, Sparkles, Loader2,
+  X, Send, ChevronRight, Check, Briefcase, Star, AlertCircle, ArrowRight, FileText, Sparkles, Loader2,
 } from "lucide-react";
 import { useJobs, useOffLimitsRules } from "@/lib/supabase/hooks";
 import { createClient } from "@/lib/supabase/client";

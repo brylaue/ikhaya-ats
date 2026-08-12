@@ -4,8 +4,7 @@ import { Suspense, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowLeft, Star, Loader2, ExternalLink, MapPin,
-  Briefcase, Mail, Phone, Linkedin, Trophy, ThumbsUp, Minus,
+  ArrowLeft, Star, Loader2, ExternalLink, Phone, Linkedin, Trophy, ThumbsUp, Minus,
 } from "lucide-react";
 import { cn, generateAvatarColor, getInitials, formatSalary } from "@/lib/utils";
 import { useCandidates } from "@/lib/supabase/hooks";
@@ -175,7 +174,7 @@ function CompareTable({ candidates }: { candidates: Candidate[] }) {
               {isDiff && <span className="mt-0.5 h-1.5 w-1.5 rounded-full bg-amber-400 shrink-0" title="Values differ" />}
               {field.label}
             </div>
-            {candidates.map((c, ci) => {
+            {candidates.map((c, _ci) => {
               const v   = field.get(c);
               const str = field.format ? field.format(v) : ((v as string) ?? "");
               // Highlight the "best" value in diff rows — the one that is non-empty and longest (heuristic)
@@ -217,7 +216,7 @@ function CompareTable({ candidates }: { candidates: Candidate[] }) {
 
 function CompareContent() {
   const searchParams = useSearchParams();
-  const router       = useRouter();
+  const _router       = useRouter();
   const idsParam     = searchParams.get("ids") ?? "";
   const ids          = idsParam.split(",").filter(Boolean).slice(0, 4); // max 4
 

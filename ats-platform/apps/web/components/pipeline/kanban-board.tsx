@@ -500,7 +500,7 @@ export function KanbanBoard({ stages, applications: init, onSubmitToPortal, onSt
     setActiveApp(applications.find((a) => a.id === active.id) ?? null);
   }
 
-  function onDragOver({ active, over }: DragOverEvent) {
+  function onDragOver({ active: _active, over }: DragOverEvent) {
     if (!over) { setOverStageId(null); return; }
     const overId = over.id as string;
     setOverStageId(stages.some((s) => s.id === overId) ? overId : (appStageMap[overId] ?? null));

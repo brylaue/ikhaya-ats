@@ -12,7 +12,7 @@
  */
 
 import { useState } from "react";
-import { CheckCircle2, Circle, ClipboardList, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Circle, ClipboardList, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useClosingPlaybook, type PlaybookStep } from "@/lib/supabase/hooks";
 import { toast } from "sonner";

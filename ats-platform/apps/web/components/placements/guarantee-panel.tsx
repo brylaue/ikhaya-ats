@@ -158,7 +158,7 @@ interface GuaranteePanelProps {
   startDate?:  string;  // placement start date as default
 }
 
-export function GuaranteePanel({ placementId, startDate }: GuaranteePanelProps) {
+export function GuaranteePanel({ placementId, startDate: _startDate }: GuaranteePanelProps) {
   const {
     replacements, guaranteeDays, guaranteeExpires, guaranteeStatus,
     daysRemaining, isAtRisk, loading,

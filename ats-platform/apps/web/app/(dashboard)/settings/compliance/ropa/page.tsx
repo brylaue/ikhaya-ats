@@ -4,8 +4,7 @@
  * GDPR Art. 30 register of all data processing activities.
  */
 
-import { useState } from "react";
-import { Shield, CheckCircle2, AlertTriangle, Plus, Clock } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRopa } from "@/lib/supabase/hooks";
 import { toast } from "sonner";

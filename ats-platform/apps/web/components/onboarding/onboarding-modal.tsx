@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import {
-  Zap, Users, Upload, Briefcase, Send, Check, ChevronRight,
+  Zap, Users, Upload, Briefcase, Send, Check,
   X, ArrowRight, Sparkles, Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";

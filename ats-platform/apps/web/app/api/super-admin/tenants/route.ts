@@ -13,7 +13,7 @@ const SUPER_ADMIN_EMAILS = (process.env.SUPER_ADMIN_EMAILS ?? "")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
   // Verify caller is a super admin
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

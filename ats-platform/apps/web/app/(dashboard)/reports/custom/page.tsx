@@ -6,7 +6,7 @@
  */
 
 import { useState } from "react";
-import { BarChart3, Plus, Save, Play, Trash2, GripVertical, Download } from "lucide-react";
+import { BarChart3, Save, Play, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";

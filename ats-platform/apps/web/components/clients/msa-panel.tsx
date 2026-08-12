@@ -190,7 +190,7 @@ export function MsaPanel({ companyId }: MsaPanelProps) {
     toast.success("MSA removed");
   }
 
-  const editMsa = msas.find((m) => m.id === editId);
+  const _editMsa = msas.find((m) => m.id === editId);
 
   return (
     <div className="space-y-4">
@@ -232,7 +232,7 @@ export function MsaPanel({ companyId }: MsaPanelProps) {
           />
         );
 
-        const cfg = STATUS_CFG[msa.status];
+        const _cfg = STATUS_CFG[msa.status];
 
         return (
           <div key={msa.id} className={cn("group rounded-xl border bg-card p-4 space-y-2", msa.isExpiringSoon && msa.status === "active" ? "border-amber-300" : "border-border")}>

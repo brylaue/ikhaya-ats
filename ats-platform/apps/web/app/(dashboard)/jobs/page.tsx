@@ -24,7 +24,7 @@ export default function JobsPage() {
   const { breaches }                     = useSLABreaches();
   const { scores: healthScores }         = usePipelineHealth();
   const { user: currentUser }            = useCurrentUser();
-  const { companies }                    = useCompanies();
+  const { companies: _companies }                    = useCompanies();
 
   // ─── Filter state ───────────────────────────────────────────────────────────
   const [ownerScope, setOwnerScope]       = useState<OwnerScope>("mine");

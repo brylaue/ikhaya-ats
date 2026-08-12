@@ -13,13 +13,11 @@ import {
   FileSearch,
   Trash2,
   Clock,
-  Database,
   BookOpen,
   Plus,
   RefreshCw,
   ChevronRight,
   CheckCircle,
-  XCircle,
   AlertCircle,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -43,7 +41,6 @@ import {
   useRetentionFlags,
   useDataProcessingRecords,
   type PrivacyRequest,
-  type ComplianceIncident,
   type DataRetentionPolicy,
 } from "@/lib/supabase/compliance-hooks";
 import {

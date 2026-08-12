@@ -1,12 +1,27 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Single source of truth for Netlify. There must be exactly ONE netlify.toml in
+# this repo, and it must live at the repo root — Netlify reads the root file and
+# ignores nested ones. A second file at ats-platform/netlify.toml previously
+# shadowed this config and omitted the Next.js plugin, which caused the site to
+# publish `.next` as a static directory and return 404 on every route.
+#
+# Secrets and environment-specific values live in the Netlify UI
+# (Site configuration → Environment variables), NOT in this file. See
+# ats-platform/apps/web/.env.example for the full list of required vars.
+# ──────────────────────────────────────────────────────────────────────────────
+
 [build]
-base = "ats-platform/apps/web"
-command = "npm install --legacy-peer-deps && npm run build"
-publish = ".next"
+  base      = "ats-platform/apps/web"
+  command   = "pnpm install --frozen-lockfile && pnpm build"
+  publish   = ".next"
+  functions = "netlify/functions"
 
 [build.environment]
-NODE_VERSION = "20"
-NPM_FLAGS = "--legacy-peer-deps"
-NEXT_TELEMETRY_DISABLED = "1"
-NEXT_PUBLIC_SUPABASE_URL = "https://rutjsbtzefjigyqkfcgu.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ1dGpzYnR6ZWZqaWd5cWtmY2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNDY0MTMsImV4cCI6MjA5MzgyMjQxM30.AegO21N8D6an8zFrEmKZE32_t9fOhySbX7nRS5npHI4"
-NEXT_PUBLIC_APP_URL = "https://ikhaya-ats.netlify.app"
+  NODE_VERSION           = "20"
+  PNPM_VERSION           = "9"
+  NEXT_TELEMETRY_DISABLED = "1"
+
+# Required. Without this plugin Netlify treats `.next` as a static folder and
+# every SSR route, API route, and middleware invocation 404s.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

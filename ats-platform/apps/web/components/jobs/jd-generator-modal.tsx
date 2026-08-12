@@ -9,7 +9,6 @@
 
 import { useState } from "react";
 import { X, Wand2, RefreshCw, AlertTriangle, Copy, Check } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface BiasFlag { phrase: string; suggestion: string; index: number }

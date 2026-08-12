@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import {
-  DollarSign, Plus, Trash2, CheckCircle2, Clock, AlertCircle,
+import { Plus, Trash2, CheckCircle2, Clock, AlertCircle,
   Loader2, Users, PieChart,
 } from "lucide-react";
 import {
@@ -204,7 +203,7 @@ export function CommissionSplitsPanel({ placementId, feeAmount, teamMembers }: C
 
       {!loading && splits.map((s) => {
         const cfg = PAYOUT_CFG[s.payoutStatus];
-        const StatusIcon = cfg.icon;
+        const _StatusIcon = cfg.icon;
         return (
           <div key={s.id} className="flex items-center gap-3 group rounded-lg border border-border bg-card p-3">
             <div className="flex-1 min-w-0">

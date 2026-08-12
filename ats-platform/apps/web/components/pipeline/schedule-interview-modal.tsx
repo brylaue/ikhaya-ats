@@ -3,8 +3,7 @@
 import { useState } from "react";
 import {
   X, Calendar, Clock, Video, MapPin, Phone, Users,
-  Check, ChevronRight, Send, ArrowRight, Linkedin,
-  Building2, User, Plus, Trash2,
+  Check, ArrowRight, Plus, Trash2,
 } from "lucide-react";
 import { cn, generateAvatarColor, getInitials } from "@/lib/utils";
 import { useJobs, useScheduledInterviews } from "@/lib/supabase/hooks";
@@ -94,7 +93,7 @@ function DetailsStep({
   candidateName: string;
   jobs: Job[];
 }) {
-  const FormatIcon = FORMAT_CFG[form.format].icon;
+  const _FormatIcon = FORMAT_CFG[form.format].icon;
   const locationPlaceholder = FORMAT_CFG[form.format].placeholder;
 
   function setDuration(mins: number) {
@@ -545,7 +544,7 @@ function ConfirmStep({
     </div>
   );
 
-  function onChange(patch: Partial<InterviewForm>) { /* noop in read-only confirm step */ }
+  function onChange(_patch: Partial<InterviewForm>) { /* noop in read-only confirm step */ }
 }
 
 // ─── Step indicator ───────────────────────────────────────────────────────────

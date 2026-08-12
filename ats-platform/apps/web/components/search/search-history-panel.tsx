@@ -13,7 +13,7 @@
  */
 
 import { useState, useRef, useEffect } from "react";
-import { History, RotateCcw, Trash2, X, ChevronDown } from "lucide-react";
+import { History, RotateCcw, Trash2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSearchHistory, type SearchHistoryEntry } from "@/lib/supabase/hooks";
 

@@ -9,7 +9,7 @@
  */
 
 import { useState } from "react";
-import { Plus, DollarSign, CheckCircle2, XCircle, ArrowRightLeft, ChevronDown } from "lucide-react";
+import { Plus, DollarSign, CheckCircle2, XCircle, ArrowRightLeft } from "lucide-react";
 import { cn, formatSalary } from "@/lib/utils";
 import { useOfferRounds, type OfferRound } from "@/lib/supabase/hooks";
 import { toast } from "sonner";

@@ -49,7 +49,7 @@ const STEPS = [
   { id: "checklist", label: "Checklist", icon: Shield },
 ] as const;
 
-type StepId = typeof STEPS[number]["id"];
+type _StepId = typeof STEPS[number]["id"];
 
 function StepIndicator({ current, completed }: { current: number; completed: Set<number> }) {
   return (
@@ -284,7 +284,7 @@ function CompStep({ form, set }: { form: NewJobForm; set: (p: Partial<NewJobForm
   );
 }
 
-function TeamStep({ form, set }: { form: NewJobForm; set: (p: Partial<NewJobForm>) => void }) {
+function TeamStep({ form: _form, set: _set }: { form: NewJobForm; set: (p: Partial<NewJobForm>) => void }) {
   return (
     <div className="space-y-4">
       <div>
@@ -312,7 +312,7 @@ function TeamStep({ form, set }: { form: NewJobForm; set: (p: Partial<NewJobForm
   );
 }
 
-function PipelineStep({ form, set }: { form: NewJobForm; set: (p: Partial<NewJobForm>) => void }) {
+function PipelineStep({ form, set: _set }: { form: NewJobForm; set: (p: Partial<NewJobForm>) => void }) {
   return (
     <div className="space-y-4">
       <div>
