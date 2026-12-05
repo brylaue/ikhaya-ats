@@ -41,8 +41,7 @@ interface Agency {
 
 interface UserRow {
   id: string;
-  first_name: string;
-  last_name: string;
+  full_name: string | null;
   email: string;
   role: string;
   last_login_at: string | null;
@@ -260,7 +259,7 @@ export default function TenantDetailPage() {
               ) : users.map(u => (
                 <tr key={u.id} className="hover:bg-slate-800/30">
                   <td className="px-4 py-2.5 font-medium text-white">
-                    {u.first_name} {u.last_name}
+                    {u.full_name}
                   </td>
                   <td className="px-4 py-2.5 text-slate-400 text-xs">{u.email}</td>
                   <td className="px-4 py-2.5">

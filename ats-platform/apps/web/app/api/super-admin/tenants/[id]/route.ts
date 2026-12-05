@@ -41,13 +41,13 @@ export async function GET(
     healthRes,
   ] = await Promise.all([
     db.from("agencies").select("id, name, domain, plan, created_at, plan_expires_at").eq("id", id).single(),
-    db.from("users").select("id, first_name, last_name, email, role, last_login_at, is_active").eq("agency_id", id).order("last_login_at", { ascending: false }),
+    db.from("users").select("id, full_name, email, role, last_login_at, is_active").eq("agency_id", id).order("last_login_at", { ascending: false }),
     db.from("jobs").select("id", { count: "exact", head: true }).eq("agency_id", id),
     db.from("candidates").select("id", { count: "exact", head: true }).eq("agency_id", id),
-    db.from("applications").select("id", { count: "exact", head: true }).eq("agency_id", id),
+    db.from("candidate_pipeline_entries").select("id", { count: "exact", head: true }).eq("agency_id", id),
     db.from("placements").select("id", { count: "exact", head: true }).eq("agency_id", id),
     db.from("provider_connections").select("provider, status").eq("agency_id", id).eq("is_active", true),
-    db.from("audit_log").select("id, action, resource_type, performed_at, detail").eq("agency_id", id).order("performed_at", { ascending: false }).limit(10),
+    db.from("audit_log").select("id, action, resource_type:entity_type, performed_at:created_at, detail:metadata").eq("agency_id", id).order("created_at", { ascending: false }).limit(10),
     db.from("dsars").select("id", { count: "exact", head: true }).eq("agency_id", id).not("status", "in", '("fulfilled","denied","withdrawn")'),
     // US-467: most recent open/pending support tickets
     db.from("support_tickets").select("id, subject, status, priority, opened_at, external_url")

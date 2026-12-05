@@ -123,9 +123,10 @@ class GraphAdapter implements EmailProvider {
       const { data: updateData, error: updateError } = await supabase
         .from("provider_connections")
         .update({
-          access_token: data.access_token,
+          // Access tokens are short-lived and kept in memory only; the rotated
+          // refresh token is stored encrypted (same column connections.ts reads).
           access_token_expires_at: expiresAt.toISOString(),
-          refresh_token: encrypted,
+          refresh_token_secret_ref: encrypted,
           token_revision: currentRevision + 1,
         })
         .eq("id", conn.id)

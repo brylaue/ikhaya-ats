@@ -15,6 +15,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 let _userId:   string | null = null;
 let _agencyId: string | null = null;
 let _role:     string | null = null;
+let _cachedAt  = 0;
+
+// This module is also imported by API routes, where a warm serverless instance
+// serves many users. Entries are keyed on the verified user id, but a role or
+// agency change (e.g. an admin demoted or removed) must not live for the
+// lifetime of the instance — so cache hits expire after a short TTL.
+const TTL_MS = 60_000;
+const fresh = () => Date.now() - _cachedAt < TTL_MS;
 
 export interface AgencyContext {
   userId:   string;
@@ -37,7 +45,7 @@ export async function getAgencyContext(
   userIdHint?: string
 ): Promise<AgencyContext | null> {
   // Fast-path: caller supplied user id and matches cache — no auth round trip
-  if (userIdHint && _userId === userIdHint && _agencyId && _role) {
+  if (userIdHint && _userId === userIdHint && _agencyId && _role && fresh()) {
     return { userId: _userId, agencyId: _agencyId, role: _role };
   }
 
@@ -51,7 +59,7 @@ export async function getAgencyContext(
   }
 
   // Cache hit on the authoritative user id
-  if (_userId === user.id && _agencyId && _role) {
+  if (_userId === user.id && _agencyId && _role && fresh()) {
     return { userId: _userId, agencyId: _agencyId, role: _role };
   }
 
@@ -67,6 +75,7 @@ export async function getAgencyContext(
   _userId   = user.id;
   _agencyId = userRow.agency_id as string;
   _role     = (userRow.role as string | null) ?? "member";
+  _cachedAt = Date.now();
   return { userId: _userId, agencyId: _agencyId, role: _role };
 }
 
@@ -75,4 +84,5 @@ export function clearAgencyCache(): void {
   _userId   = null;
   _agencyId = null;
   _role     = null;
+  _cachedAt = 0;
 }

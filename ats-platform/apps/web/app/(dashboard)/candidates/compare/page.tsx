@@ -9,6 +9,7 @@ import {
 import { cn, generateAvatarColor, getInitials, formatSalary } from "@/lib/utils";
 import { useCandidates } from "@/lib/supabase/hooks";
 import { createClient } from "@/lib/supabase/client";
+import { getAgencyContext } from "@/lib/supabase/agency-cache";
 import { toast } from "sonner";
 import type { Candidate } from "@/types";
 
@@ -84,10 +85,16 @@ function CompareTable({ candidates }: { candidates: Candidate[] }) {
 
     const supabase = createClient();
     // Log as a note/annotation on the candidate — stored in a lightweight way
-    await supabase.from("candidate_notes").insert({
-      candidate_id: candidateId,
-      body: `Comparison ranking: ${RANKINGS.find((r) => r.value === rank)?.label ?? rank}`,
-      note_type: "ranking",
+    // Rankings are logged on the candidate's activity timeline.
+    const ctx = await getAgencyContext(supabase);
+    if (!ctx) { toast.error("Could not save ranking"); return; }
+    await supabase.from("activities").insert({
+      agency_id:   ctx.agencyId,
+      actor_id:    ctx.userId,
+      entity_type: "candidate",
+      entity_id:   candidateId,
+      action:      "ranking",
+      summary:     `Comparison ranking: ${RANKINGS.find((r) => r.value === rank)?.label ?? rank}`,
     }).then(({ error }) => {
       if (error) toast.error("Could not save ranking");
       else toast.success("Ranking saved");

@@ -26,12 +26,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Check if user is agency owner — select id for agency scoping (US-318)
-    const { data: agency, error: agencyError } = await supabase
-      .from('agencies')
-      .select('id')
-      .eq('owner_id', user.id)
+    // Caller must be an owner/admin of their agency (agencies has no owner
+    // column — ownership is users.role). agency.id scopes the lookup (US-318).
+    const { data: me, error: agencyError } = await supabase
+      .from('users')
+      .select('agency_id, role')
+      .eq('id', user.id)
       .single();
+    const agency = me && ['owner', 'admin'].includes(me.role) ? { id: me.agency_id as string } : null;
 
     if (agencyError || !agency) {
       return NextResponse.json(

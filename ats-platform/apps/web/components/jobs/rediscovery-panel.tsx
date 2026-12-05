@@ -55,7 +55,7 @@ export function RediscoveryPanel({ jobId, agencyId }: Props) {
 
       // Get candidates from those jobs who weren't placed
       const { data: apps } = await supabase
-        .from("applications")
+        .from("candidate_pipeline_entries")
         .select(`
           candidate_id, stage_id, updated_at,
           jobs(title, closed_at),

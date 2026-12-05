@@ -243,7 +243,6 @@ export async function recordSyncEvent(input: SyncEventInput): Promise<void> {
   const { error } = await supabase.from("sync_events").insert({
     user_id: input.userId,
     agency_id: input.agencyId,
-    connection_id: input.connectionId,
     event_type: input.eventType,
     provider: input.provider,
     detail: input.detail ?? null,

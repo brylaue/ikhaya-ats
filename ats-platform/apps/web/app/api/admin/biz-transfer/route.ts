@@ -29,10 +29,10 @@ export async function POST(req: NextRequest) {
 
     // Verify both users belong to this agency
     const { count: memberCount } = await supabase
-      .from("agency_users")
-      .select("*", { count: "exact", head: true })
+      .from("users")
+      .select("id", { count: "exact", head: true })
       .eq("agency_id", ctx.agencyId)
-      .in("user_id", [fromUserId, toUserId]);
+      .in("id", [fromUserId, toUserId]);
 
     if ((memberCount ?? 0) < 2) {
       return NextResponse.json({ error: "Users must belong to same agency" }, { status: 403 });
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
 
       supabase.from("tasks")
         .update({ assignee_id: toUserId })
-        .eq("org_id", ctx.agencyId).eq("assignee_id", fromUserId)
+        .eq("agency_id", ctx.agencyId).eq("assignee_id", fromUserId)
         .select("id"),
     ]);
 

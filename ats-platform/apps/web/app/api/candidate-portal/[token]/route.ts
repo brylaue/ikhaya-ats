@@ -78,20 +78,20 @@ export async function GET(
 
     const { data: job } = await db
       .from("jobs")
-      .select("id, title, companies(name), pipeline_id")
+      .select("id, title, companies(name)")
       .eq("id", row.job_id)
       .single();
 
     jobTitle = (job as any)?.title ?? null;
     companyName = (job as any)?.companies?.name ?? null;
 
-    if (entry?.stage_id && (job as any)?.pipeline_id) {
-      // Fetch all stages for this pipeline to build progress bar
+    if (entry?.stage_id) {
+      // Stages are per-job; fetch this job's stages to build the progress bar
       const { data: stages } = await db
         .from("pipeline_stages")
-        .select("id, name, stage_order")
-        .eq("pipeline_id", (job as any).pipeline_id)
-        .order("stage_order");
+        .select("id, name, stage_order:position")
+        .eq("job_id", row.job_id)
+        .order("position");
 
       allStages = (stages ?? []).map((s) => ({ name: s.name, position: s.stage_order }));
 

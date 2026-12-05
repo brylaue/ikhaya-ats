@@ -36,7 +36,7 @@ export async function GET(_req: NextRequest) {
     db.from("users").select("*", { count: "exact", head: true }),
     db.from("jobs").select("*", { count: "exact", head: true }),
     db.from("candidates").select("*", { count: "exact", head: true }),
-    db.from("applications").select("*", { count: "exact", head: true }),
+    db.from("candidate_pipeline_entries").select("*", { count: "exact", head: true }),
     db.from("placements").select("*", { count: "exact", head: true }),
     db.from("user_sessions")
       .select("*", { count: "exact", head: true })

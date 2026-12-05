@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   // Resolve stage name for payload
   const { data: stage } = await supabase
     .from("pipeline_stages")
-    .select("name, stage_order")
+    .select("name, stage_order:position")
     .eq("id", stageId)
     .single();
 

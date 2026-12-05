@@ -110,10 +110,9 @@ export async function PATCH(
     agency_id:     id,
     user_id:       user.id,
     action:        "super_admin.feature_flag_update",
-    resource_type: "agency",
-    resource_id:   id,
-    detail:        { feature, enabled, agencyName: agency.name, updatedBy: user.email },
-    performed_at:  new Date().toISOString(),
+    entity_type: "agency",
+    entity_id:     id,
+    metadata:        { feature, enabled, agencyName: agency.name, updatedBy: user.email },
   });
 
   return NextResponse.json({ ok: true, overrides: current });

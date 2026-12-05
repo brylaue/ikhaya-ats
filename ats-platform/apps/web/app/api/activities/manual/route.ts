@@ -63,11 +63,11 @@ export async function POST(req: NextRequest) {
   const { data, error } = await supabase
     .from("activities")
     .insert({
-      org_id:      ctx.agencyId,  // 'org_id' is the legacy column name; see hooks.ts
+      agency_id:   ctx.agencyId,
       entity_type: b.entity_type,
       entity_id:   b.entity_id,
       actor_id:    ctx.userId,
-      type:        b.type,
+      action:      b.type,
       summary:     (b.summary as string).slice(0, 4000),
       metadata,
     })

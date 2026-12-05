@@ -135,7 +135,11 @@ async function handleTool(
     case "move_pipeline_stage": {
       // Scope the update to this agency so a leaked applicationId from another
       // agency cannot be moved. PostgREST update ignores rows that don't match.
-      const { data, error } = await supabase.from("applications")
+      // The target stage must also belong to this agency.
+      const { data: stage } = await supabase.from("pipeline_stages")
+        .select("id").eq("id", input.stageId).eq("agency_id", agency.id).maybeSingle();
+      if (!stage) return { error: "Stage not found in this agency" };
+      const { data, error } = await supabase.from("candidate_pipeline_entries")
         .update({ stage_id: input.stageId, updated_at: new Date().toISOString() })
         .eq("id", input.applicationId)
         .eq("agency_id", agency.id)
@@ -151,10 +155,11 @@ async function handleTool(
         .select("id").eq("id", input.candidateId).eq("agency_id", agency.id).maybeSingle();
       if (!cand) return { error: "Candidate not found in this agency" };
       const { error } = await supabase.from("activities").insert({
-        org_id:      agency.id,
+        agency_id:   agency.id,
+        actor_id:    agency.userId,
         entity_type: "candidate",
         entity_id:   input.candidateId,
-        type:        "note",
+        action:      "note",
         summary:     input.note,
       });
       return error ? { error: error.message } : { success: true };
