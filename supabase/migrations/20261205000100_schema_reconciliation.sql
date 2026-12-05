@@ -121,7 +121,8 @@ CREATE INDEX IF NOT EXISTS candidates_owner_idx ON candidates (agency_id, owner_
 ALTER TABLE placements
   ADD COLUMN IF NOT EXISTS placed_at        timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS currency         text        NOT NULL DEFAULT 'USD',
-  ADD COLUMN IF NOT EXISTS invoice_status   text        NOT NULL DEFAULT 'not_invoiced',
+  ADD COLUMN IF NOT EXISTS invoice_status   text        NOT NULL DEFAULT 'pending'
+                           CHECK (invoice_status IN ('pending','invoiced','partial','paid')),
   ADD COLUMN IF NOT EXISTS invoice_number   text,
   ADD COLUMN IF NOT EXISTS invoiced_at      timestamptz,
   ADD COLUMN IF NOT EXISTS amount_collected numeric(12,2),

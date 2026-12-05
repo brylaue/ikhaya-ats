@@ -37,7 +37,7 @@ jobs:
         run: pnpm typecheck
 
       # Warnings are the tracked `any` / exhaustive-deps debt (see
-      # CLEANUP_AND_COMPLETION_PLAN.md P2-3). Errors must stay at zero.
+      # BACKLOG.md, "Code health"). Errors must stay at zero.
       # Flip to --max-warnings=0 once the debt is burned down.
       - name: Lint
         run: pnpm lint

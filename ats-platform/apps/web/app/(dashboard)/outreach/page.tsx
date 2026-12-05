@@ -296,58 +296,6 @@ function SequenceDetail({ seq, onClose, onEnroll, onClone, onDelete, onEdit }: {
 
 // ─── Mock seed sequences ──────────────────────────────────────────────────────
 
-const _SEED_SEQUENCES: EmailSequence[] = [
-  {
-    id: "seq1",
-    name: "Senior Engineering Outreach",
-    status: "active",
-    tag: "Engineering",
-    enrolled: 34,
-    sent: 89,
-    opened: 52,
-    replied: 14,
-    createdAt: "2026-03-01",
-    steps: [
-      { id: "s1a", type: "email",  delayDays: 0,  subject: "Quick note from Ikhaya — {{job_title}} opportunity", body: "Hi {{first_name}},\n\nI came across your background at {{current_company}} and wanted to reach out about an exciting {{job_title}} opportunity with one of our clients.\n\nThey're looking for someone with exactly your experience — would you be open to a brief 15-minute call this week?\n\nBest,\n{{recruiter_name}}" },
-      { id: "s1b", type: "wait",   delayDays: 3 },
-      { id: "s1c", type: "email",  delayDays: 3,  subject: "Re: {{job_title}} — still interested?", body: "Hi {{first_name}},\n\nJust following up on my earlier note. The role is still open and I think you'd be a great fit.\n\nHappy to share the full JD if you'd like more details.\n\nBest,\n{{recruiter_name}}" },
-      { id: "s1d", type: "wait",   delayDays: 5 },
-      { id: "s1e", type: "email",  delayDays: 5,  subject: "Last note — {{job_title}} at a top-tier team", body: "Hi {{first_name}},\n\nI'll keep this short — this will be my last note. The opportunity is competitive comp, strong team, and real ownership.\n\nIf the timing is ever right in the future, I'd love to connect.\n\nBest,\n{{recruiter_name}}" },
-    ],
-  },
-  {
-    id: "seq2",
-    name: "Executive / VP Search",
-    status: "active",
-    tag: "Executive",
-    enrolled: 12,
-    sent: 24,
-    opened: 19,
-    replied: 7,
-    createdAt: "2026-03-15",
-    steps: [
-      { id: "s2a", type: "email",  delayDays: 0, subject: "Confidential search — {{job_title}}", body: "Hi {{first_name}},\n\nI'm conducting a confidential search for a {{job_title}} role with a high-growth company. Given your leadership track record at {{current_company}}, I thought you might be the right fit or could point me in the right direction.\n\nWould you have 20 minutes for a brief call?\n\nWarmly,\n{{recruiter_name}}" },
-      { id: "s2b", type: "wait",   delayDays: 5 },
-      { id: "s2c", type: "email",  delayDays: 5, subject: "Following up — confidential {{job_title}} opportunity", body: "Hi {{first_name}},\n\nFollowing up on my earlier note. This is a well-funded company with a compelling board and a clear path to exit.\n\nIf you're open to a confidential conversation, I'd love to share more.\n\nWarmly,\n{{recruiter_name}}" },
-    ],
-  },
-  {
-    id: "seq3",
-    name: "Passive Candidate Re-engagement",
-    status: "paused",
-    tag: "Re-engage",
-    enrolled: 61,
-    sent: 183,
-    opened: 74,
-    replied: 9,
-    createdAt: "2026-02-10",
-    steps: [
-      { id: "s3a", type: "email",  delayDays: 0, subject: "Checking in — are you open to new roles?", body: "Hi {{first_name}},\n\nWe spoke a while back and I wanted to check in. The market has shifted and there are some strong opportunities that might align with what you're looking for.\n\nAre you open to a quick catch-up?\n\nBest,\n{{recruiter_name}}" },
-      { id: "s3b", type: "wait",   delayDays: 7 },
-      { id: "s3c", type: "email",  delayDays: 7, subject: "One more thing — {{job_title}} came up", body: "Hi {{first_name}},\n\nA specific role came across my desk that reminded me of our previous conversation. It's a {{job_title}} at a well-regarded company.\n\nWorth 10 minutes to talk through?\n\nBest,\n{{recruiter_name}}" },
-    ],
-  },
-];
 
 // ─── Demo inbox threads (shown when email not yet connected) ─────────────────
 
