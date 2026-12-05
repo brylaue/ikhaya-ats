@@ -141,7 +141,8 @@ export function useCandidates(opts?: UseCandidatesOptions): UseCandidatesReturn 
           id, first_name, last_name, email, phone,
           current_title, current_company, location,
           status, source, skills, linkedin_url, avatar_url,
-          salary_min, salary_max, availability, notes,
+          salary_min:desired_salary_min, salary_max:desired_salary_max,
+          desired_salary_max, availability, notes,
           tags, custom_fields, last_activity_at,
           created_at, updated_at
         `, { count: "exact" })
@@ -469,7 +470,7 @@ export function usePlacementsByClient(clientId: string | undefined) {
         .from("placements")
         .select(`
           id, candidate_id, job_id, start_date, placed_at,
-          fee_amount, currency, fee_type, fee_percentage,
+          fee_amount, currency, fee_type, fee_percentage:fee_pct,
           invoice_status, invoiced_at, invoice_number, amount_collected,
           candidates(first_name, last_name, current_title),
           jobs!inner(title, company_id, companies(id, name)),
@@ -587,7 +588,7 @@ export function usePlacements() {
       .from("placements")
       .select(`
         id, candidate_id, job_id, start_date, placed_at,
-        fee_amount, currency, fee_type, fee_percentage,
+        fee_amount, currency, fee_type, fee_percentage:fee_pct,
         invoice_status, invoiced_at, invoice_number, amount_collected,
         candidates(first_name, last_name, current_title),
         jobs(title, company_id, companies(id, name)),
@@ -1841,7 +1842,7 @@ export function useEmailThreads(limit = 50) {
     const supabase = createClient();
     const { data } = await supabase
       .from("email_threads")
-      .select("id, provider_thread_id, subject, participant_count, last_msg_at, first_msg_at, snippet, created_at")
+      .select("id, provider_thread_id, subject, participant_count, last_msg_at, first_msg_at, created_at:first_msg_at")
       .order("last_msg_at", { ascending: false })
       .limit(limit);
 
@@ -2234,13 +2235,13 @@ export function useScheduledInterviews() {
       const { data, error } = await supabase
         .from("scheduled_interviews")
         .select(`
-          id, candidate_id, job_id, interview_date, start_time, end_time,
+          id, candidate_id, job_id, interview_date:date, start_time, end_time,
           format, location, meeting_link, interviewers, notes,
           notify_candidate, notify_client, status, created_at,
           candidates(first_name, last_name, current_title),
           jobs(title, companies(name))
         `)
-        .order("interview_date", { ascending: true })
+        .order("date", { ascending: true })
         .order("start_time",     { ascending: true });
       if (error || !data) return [];
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2291,7 +2292,7 @@ export function useScheduledInterviews() {
         agency_id:        userRow.agency_id,
         candidate_id:     input.candidateId,
         job_id:           input.jobId,
-        interview_date:   input.date,
+        date:             input.date,
         start_time:       input.startTime,
         end_time:         input.endTime,
         format:           input.format,
@@ -3154,11 +3155,11 @@ export function useTags() {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    const { data: userRow } = await supabase.from("users").select("org_id").eq("id", user.id).single();
+    const { data: userRow } = await supabase.from("users").select("agency_id").eq("id", user.id).single();
     if (!userRow) return null;
     const { data, error } = await supabase
       .from("tags")
-      .insert({ org_id: userRow.org_id, name: name.trim(), color })
+      .insert({ agency_id: userRow.agency_id, name: name.trim(), color })
       .select()
       .single();
     if (error || !data) return null;
@@ -7663,10 +7664,10 @@ export function useActivityLog(entityType: string, entityId: string) {
   async function fetch() {
     const { data } = await supabase
       .from("activities")
-      .select("id, type, metadata, summary, created_at, actor_id, users(full_name)")
+      .select("id, type:action, metadata, summary, created_at, actor_id, users(full_name)")
       .eq("entity_type", entityType)
       .eq("entity_id", entityId)
-      .in("type", ["call", "meeting"])
+      .in("action", ["call", "meeting"])
       .order("created_at", { ascending: false })
       .limit(50);
 
@@ -7692,10 +7693,10 @@ export function useActivityLog(entityType: string, entityId: string) {
   async function logActivity(input: ActivityLogInput) {
     const _ctx = await getAgencyContext(supabase); if (!_ctx) throw new Error("Unauthorized"); const agency = { id: _ctx.agencyId };
     const { error } = await supabase.from("activities").insert({
-      org_id:      agency.id,
+      agency_id:   agency.id,
       entity_type: input.entityType,
       entity_id:   input.entityId,
-      type:        input.type,
+      action:      input.type,
       summary:     input.summary,
       metadata: {
         direction:    input.direction,
@@ -8029,7 +8030,7 @@ export function useBookOfBusinessTransfer() {
       supabase.from("candidates").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
       supabase.from("jobs").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
       supabase.from("companies").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
-      supabase.from("tasks").select("id", { count: "exact", head: true }).eq("org_id", agency.id).eq("assignee_id", fromUserId),
+      supabase.from("tasks").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("assignee_id", fromUserId),
     ]);
 
     return {

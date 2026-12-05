@@ -104,9 +104,9 @@ export default function CustomReportPage() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not signed in");
       const { data: member } = await supabase
-        .from("agency_users")
+        .from("users")
         .select("agency_id")
-        .eq("user_id", user.id)
+        .eq("id", user.id)
         .limit(1)
         .maybeSingle();
       if (!member?.agency_id) throw new Error("No agency membership");

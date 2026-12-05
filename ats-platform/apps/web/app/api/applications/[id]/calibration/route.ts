@@ -26,7 +26,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   const { data, error } = await supabase
-    .from("applications")
+    .from("candidate_pipeline_entries")
     .update({ is_calibration: body.is_calibration })
     .eq("id", id)
     .select("id, is_calibration")

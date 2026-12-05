@@ -4,7 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { rateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
 
 /** Valid DSAR request types — anything else is rejected before it hits the DB. */
@@ -46,7 +46,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "additionalInfo must be under 5000 characters" }, { status: 400 });
     }
 
-    const supabase = await createClient();
+    // Unauthenticated portal: use the service role with narrow, explicit
+    // queries. (The anon client cannot read agencies under RLS, so the old
+    // version 404'd on every submission.)
+    const supabase = createServiceClient();
 
     // Look up agency by slug
     const { data: agency } = await supabase
@@ -63,7 +66,7 @@ export async function POST(req: NextRequest) {
       .from("privacy_requests")
       .insert({
         agency_id:       agency.id,
-        email:           email.toLowerCase().trim(),
+        requester_email: email.toLowerCase().trim(),
         request_type:    requestType,
         additional_info: additionalInfo || null,
       })

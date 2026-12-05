@@ -72,10 +72,9 @@ export async function POST(
     agency_id:     agency.id,
     user_id:       user.id,
     action:        "super_admin.impersonate_start",
-    resource_type: "agency",
-    resource_id:   agency.id,
-    detail:        { superAdminEmail: user.email, agencyName: agency.name },
-    performed_at:  new Date().toISOString(),
+    entity_type: "agency",
+    entity_id:     agency.id,
+    metadata:        { superAdminEmail: user.email, agencyName: agency.name },
   });
 
   const response = NextResponse.json({ ok: true, agencyId: agency.id, agencyName: agency.name });
@@ -112,10 +111,9 @@ export async function DELETE(
     agency_id:     id,
     user_id:       user.id,
     action:        "super_admin.impersonate_end",
-    resource_type: "agency",
-    resource_id:   id,
-    detail:        { superAdminEmail: user.email },
-    performed_at:  new Date().toISOString(),
+    entity_type: "agency",
+    entity_id:     id,
+    metadata:        { superAdminEmail: user.email },
   });
 
   const response = NextResponse.json({ ok: true });

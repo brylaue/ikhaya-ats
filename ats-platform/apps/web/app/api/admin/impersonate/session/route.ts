@@ -25,8 +25,8 @@ export async function GET(req: NextRequest) {
     .from("impersonation_sessions")
     .select(`
       id, started_at, ended_at,
-      impersonator:impersonator_id ( full_name, email ),
-      target:target_user_id ( full_name, email )
+      impersonator:impersonator_id ( id, full_name, email ),
+      target:target_user_id ( id, full_name, email )
     `)
     .eq("id", id)
     .is("ended_at", null)

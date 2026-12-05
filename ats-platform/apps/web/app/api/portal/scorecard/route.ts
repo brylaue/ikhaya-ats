@@ -11,6 +11,7 @@ const supabaseAdminKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 //
 // Body:
 //   portalSlug:     string
+//   portalToken:    string   (companies.portal_token — required)
 //   candidateId:    string
 //   clientName:     string
 //   clientEmail?:   string
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       portalSlug,
+      portalToken,
       candidateId,
       clientName,
       clientEmail,
@@ -39,6 +41,7 @@ export async function POST(req: NextRequest) {
       notes,
     } = body as {
       portalSlug:     string;
+      portalToken:    string;
       candidateId:    string;
       clientName:     string;
       clientEmail?:   string;
@@ -49,7 +52,7 @@ export async function POST(req: NextRequest) {
       notes?:         string;
     };
 
-    if (!portalSlug || !candidateId || !clientName) {
+    if (!portalSlug || !portalToken || !candidateId || !clientName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -80,11 +83,15 @@ export async function POST(req: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Look up the client_portal by slug to get agency_id
+    // A portal is a company with a portal_slug; the slug alone is guessable, so
+    // the caller must also present the company's portal_token.
+    // (Previously this read a `client_portals` table that never existed, so
+    // every submission 404'd.)
     const { data: portal } = await supabase
-      .from("client_portals")
-      .select("id, agency_id, company_id")
-      .eq("slug", portalSlug)
+      .from("companies")
+      .select("id, agency_id")
+      .eq("portal_slug", portalSlug)
+      .eq("portal_token", portalToken)
       .maybeSingle();
 
     if (!portal) {

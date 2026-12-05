@@ -32,7 +32,7 @@ export async function GET(req: NextRequest) {
 
   let usersQ = supabase
     .from("users")
-    .select("id, first_name, last_name, email, hired_at, role")
+    .select("id, full_name, email, hired_at, role")
     .eq("agency_id", ctx.agencyId)
     .not("hired_at", "is", null);
   if (cohortMonth && /^\d{4}-\d{2}$/.test(cohortMonth)) {
@@ -53,19 +53,19 @@ export async function GET(req: NextRequest) {
       const end   = new Date(endMs).toISOString();
 
       const [subR, intR, plcR, actR] = await Promise.all([
-        supabase.from("applications")
+        supabase.from("candidate_pipeline_entries")
           .select("id", { count: "exact", head: true })
           .eq("submitted_by", u.id).gte("submitted_at", start).lte("submitted_at", end),
-        supabase.from("scheduled_events")
+        supabase.from("scheduled_interviews")
           .select("id", { count: "exact", head: true })
-          .eq("organizer_user_id", u.id).eq("event_type", "interview")
-          .gte("start_time", start).lte("start_time", end),
+          .eq("created_by", u.id)
+          .gte("date", start.slice(0, 10)).lte("date", end.slice(0, 10)),
         supabase.from("placements")
           .select("fee_amount", { count: "exact" })
-          .eq("recruiter_user_id", u.id).gte("placed_at", start).lte("placed_at", end),
+          .eq("placed_by", u.id).gte("placed_at", start).lte("placed_at", end),
         supabase.from("activities")
           .select("id", { count: "exact", head: true })
-          .eq("created_by", u.id).gte("created_at", start).lte("created_at", end),
+          .eq("actor_id", u.id).gte("created_at", start).lte("created_at", end),
       ]);
 
       const fee = (plcR.data ?? []).reduce((s, r) => s + Number(r.fee_amount ?? 0), 0);
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
 
     results.push({
       user_id: u.id,
-      name: `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() || u.email,
+      name: u.full_name || u.email,
       email: u.email,
       hired_at: u.hired_at,
       cohort_month: (u.hired_at as string)?.slice(0, 7),

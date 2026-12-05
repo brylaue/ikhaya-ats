@@ -28,7 +28,7 @@ export function RelationshipGraph({ candidateId }: Props) {
     async function load() {
       const [appsRes, _refRes, placRes] = await Promise.all([
         // Submissions (applications with job + client)
-        supabase.from("applications")
+        supabase.from("candidate_pipeline_entries")
           .select("id, created_at, jobs(id, title, companies(id, name))")
           .eq("candidate_id", candidateId)
           .order("created_at", { ascending: false })

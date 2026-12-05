@@ -50,7 +50,7 @@ export async function GET(req: NextRequest) {
     const thresholdMs = hours * 3600 * 1000;
     const warningMs   = thresholdMs * 0.8;
     const { data: apps } = await supabase
-      .from("applications")
+      .from("candidate_pipeline_entries")
       .select("id, submitted_at, status, jobs:jobs(company_id)")
       .in("status", AWAITING)
       .not("submitted_at", "is", null);

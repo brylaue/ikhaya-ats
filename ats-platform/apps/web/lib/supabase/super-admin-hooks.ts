@@ -54,9 +54,9 @@ export interface AuditEvent {
   agency_id:     string;
   user_id:       string | null;
   action:        string;
-  resource_type: string | null;
-  resource_id:   string | null;
-  detail:        Record<string, unknown> | null;
+  resource_type: string | null;   // aliased from audit_log.entity_type
+  resource_id:   string | null;   // aliased from audit_log.entity_id
+  detail:        Record<string, unknown> | null;   // aliased from metadata
   performed_at:  string;
 }
 
@@ -115,7 +115,7 @@ export async function getPlatformStats(): Promise<PlatformStats> {
     db.from("users").select("*",         { count: "exact", head: true }),
     db.from("jobs").select("*",          { count: "exact", head: true }),
     db.from("candidates").select("*",    { count: "exact", head: true }),
-    db.from("applications").select("*",  { count: "exact", head: true }),
+    db.from("candidate_pipeline_entries").select("*",  { count: "exact", head: true }),
     db.from("placements").select("*",    { count: "exact", head: true }),
     db.from("user_sessions").select("*", { count: "exact", head: true }).gte("last_active", thirtyDaysAgo),
   ]);
@@ -245,8 +245,8 @@ export async function getAuditEvents(opts: {
 
   let q = db
     .from("audit_log")
-    .select("id, agency_id, user_id, action, resource_type, resource_id, detail, performed_at", { count: "exact" })
-    .order("performed_at", { ascending: false })
+    .select("id, agency_id, user_id, action, resource_type:entity_type, resource_id:entity_id, detail:metadata, performed_at:created_at", { count: "exact" })
+    .order("created_at", { ascending: false })
     .range(from, to);
 
   if (opts.agencyId) q = q.eq("agency_id", opts.agencyId);
@@ -288,10 +288,9 @@ export async function updateFeatureOverride(
     agency_id:     agencyId,
     user_id:       actorId,
     action:        "super_admin.feature_flag_update",
-    resource_type: "agency",
-    resource_id:   agencyId,
-    detail:        { feature, enabled, agencyName: agency.name },
-    performed_at:  new Date().toISOString(),
+    entity_type:   "agency",
+    entity_id:     agencyId,
+    metadata:      { feature, enabled, agencyName: agency.name },
   });
 
   return overrides;
@@ -312,9 +311,8 @@ export async function writeSuperAdminAudit(opts: {
     agency_id:     opts.agencyId,
     user_id:       opts.actorId,
     action:        opts.action,
-    resource_type: opts.resourceType ?? null,
-    resource_id:   opts.resourceId   ?? null,
-    detail:        opts.detail        ?? null,
-    performed_at:  new Date().toISOString(),
+    entity_type:   opts.resourceType ?? "platform",
+    entity_id:     opts.resourceId   ?? null,
+    metadata:      opts.detail ?? {},
   });
 }

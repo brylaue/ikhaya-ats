@@ -47,9 +47,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Build base query for vector similarity search
-    let query = supabase.rpc("match_candidates_by_vector", {
+    let query = supabase.rpc("match_candidates", {
       query_embedding: source.embedding,
-      agency_id_param: ctx.agencyId,
+      p_agency_id:     ctx.agencyId,
       match_count:     limit + 1, // +1 to exclude source
       match_threshold: 0.6,
     });

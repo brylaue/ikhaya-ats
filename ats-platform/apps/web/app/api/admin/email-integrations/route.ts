@@ -40,7 +40,7 @@ export async function GET(_req: NextRequest) {
   // Fetch all users in the agency
   const { data: agencyUsers } = await supabase
     .from("users")
-    .select("id, email, first_name, last_name, full_name, role")
+    .select("id, email, full_name, role")
     .eq("agency_id", agencyId)
     .order("full_name");
 
@@ -56,10 +56,10 @@ export async function GET(_req: NextRequest) {
   const sevenDaysAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
   const { data: recentSyncEvents } = await supabase
     .from("sync_events")
-    .select("user_id, provider, event_type, messages_processed, occurred_at, created_at")
+    .select("user_id, provider, event_type, messages_processed, occurred_at, created_at:occurred_at")
     .eq("agency_id", agencyId)
-    .gte("created_at", sevenDaysAgo)
-    .order("created_at", { ascending: false });
+    .gte("occurred_at", sevenDaysAgo)
+    .order("occurred_at", { ascending: false });
 
   // Build per-user summaries
   const connMap = new Map<string, typeof connections>();

@@ -40,10 +40,10 @@ export async function GET(req: NextRequest) {
   let query = db
     .from("audit_log")
     .select(
-      "id, agency_id, user_id, action, resource_type, resource_id, detail, performed_at, agencies(name)",
+      "id, agency_id, user_id, action, resource_type:entity_type, resource_id:entity_id, detail:metadata, performed_at:created_at, agencies(name)",
       { count: "exact" }
     )
-    .order("performed_at", { ascending: false })
+    .order("created_at", { ascending: false })
     .range(from, to);
 
   if (agencyId) query = query.eq("agency_id", agencyId);

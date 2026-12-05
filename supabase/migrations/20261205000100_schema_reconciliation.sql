@@ -164,3 +164,9 @@ UPDATE candidate_email_links l
  WHERE m.id = l.message_id AND l.agency_id IS NULL;
 
 CREATE INDEX IF NOT EXISTS candidate_email_links_agency_idx ON candidate_email_links (agency_id);
+
+-- Account ownership (book-of-business transfer), recruiter start date (ramp
+-- analytics) and placement fee basis.
+ALTER TABLE companies  ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users      ADD COLUMN IF NOT EXISTS hired_at date;
+ALTER TABLE placements ADD COLUMN IF NOT EXISTS fee_type text;

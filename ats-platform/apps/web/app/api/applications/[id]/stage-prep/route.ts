@@ -24,9 +24,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { data: app, error: appErr } = await supabase
-    .from("applications")
+    .from("candidate_pipeline_entries")
     .select(`
-      id, status, current_stage_id, submitted_at, is_calibration,
+      id, status, current_stage_id:stage_id, submitted_at, is_calibration,
       candidate:candidates(id, first_name, last_name, email, phone, contact_status, headline, linkedin_url),
       job:jobs(id, title, company_id, company:companies(id, name, industry))
     `)
@@ -44,17 +44,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   // Run the 4 secondary queries in parallel; each is cheap on its own
   const [interviewsR, activitiesR, priorPlacementsR, notesR] = await Promise.all([
-    // Upcoming interviews — scheduled_events table
-    supabase.from("scheduled_events")
-      .select("id, title, start_time, end_time, event_type, meeting_url")
+    // Upcoming interviews (next 7 days)
+    supabase.from("scheduled_interviews")
+      .select("id, title:job_title, date, start_time, end_time, event_type:format, meeting_url:meeting_link")
       .eq("candidate_id", candidateId)
-      .gte("start_time", new Date().toISOString())
-      .lte("start_time", new Date(Date.now() + 7 * 86400 * 1000).toISOString())
-      .order("start_time", { ascending: true })
+      .gte("date", new Date().toISOString().slice(0, 10))
+      .lte("date", new Date(Date.now() + 7 * 86400 * 1000).toISOString().slice(0, 10))
+      .order("date", { ascending: true })
       .limit(5),
     // Activity timeline
     supabase.from("activities")
-      .select("id, activity_type, summary, created_at, created_by, metadata")
+      .select("id, activity_type:action, summary, created_at, created_by:actor_id, metadata")
       .eq("entity_type", "candidate")
       .eq("entity_id", candidateId)
       .order("created_at", { ascending: false })
@@ -65,10 +65,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .eq("candidate_id", candidateId)
       .order("placed_at", { ascending: false })
       .limit(3),
-    // Last 3 notes specifically on this application
-    supabase.from("application_notes")
-      .select("id, body, created_at, created_by")
-      .eq("application_id", applicationId)
+    // Last 3 notes specifically on this application (activities timeline)
+    supabase.from("activities")
+      .select("id, body:summary, created_at, created_by:actor_id")
+      .eq("entity_type", "application")
+      .eq("entity_id", applicationId)
+      .eq("action", "note")
       .order("created_at", { ascending: false })
       .limit(3),
   ]);
