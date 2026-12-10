@@ -29,6 +29,9 @@ The old backlog listed 256 stories as "Done". The code exists for most of them, 
 
 ## P1: before the first paying agency
 
+### Security follow-ups
+- **Candidate field encryption key is public:** `NEXT_PUBLIC_FIELD_ENCRYPTION_KEY` is read by client code, so the key ships in the browser bundle and the "encrypted" fields (US-348) can be decrypted by anyone with the app. Move encryption/decryption server-side using `CANDIDATE_FIELD_ENCRYPTION_KEY`.
+
 ### Portal follow-ups
 - **Share link:** the portal accepts `?t=<companies.portal_token>`, but nothing generates or shows that token yet. Add "Copy share link" to the client's Portal Access panel. Invites (cookie-based) work today.
 - **Logo upload** in Settings → Organization previews locally but isn't uploaded to storage.
