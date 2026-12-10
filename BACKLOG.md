@@ -1,6 +1,6 @@
 # Ikhaya ATS: Backlog
 
-**Last updated:** 2026-12-05 (overnight review, branch `overnight-cleanup-2026-12-05`)
+**Last updated:** 2026-12-10 (branch `overnight-cleanup-2026-12-05`, PR #2)
 **Replaces:** `docs/history/CLEANUP_AND_COMPLETION_PLAN.md` (Aug 2026) and the backlog xlsx's "Done" column, which overstated what's reachable.
 
 Priority: **P0** blocks launch · **P1** needed for first paying agency · **P2** next · **P3** nice to have.
@@ -11,9 +11,9 @@ Priority: **P0** blocks launch · **P1** needed for first paying agency · **P2*
 
 The old backlog listed 256 stories as "Done". The code exists for most of them, but this review found three systemic gaps:
 
-1. **The database never matched the code.** Until this branch, the 74 feature migrations had never been run together, and 124 queries in the app referenced tables or columns that didn't exist. This branch fixes the schema and ~100 of those queries; the remaining 25 are listed in P1.
+1. **The database never matched the code.** Until this branch, the 74 feature migrations had never been run together, and 124 queries in the app referenced tables or columns that didn't exist. All 124 are fixed, and CI now fails if one comes back.
 2. **Many features are built but never wired in.** 22 feature components are imported by nothing, and 26 API routes are called by nothing in the UI. Those stories are "Done" on paper but unreachable for a user.
-3. **The client portal has no real authentication.** It loads data in the browser by guessable slug, which RLS (correctly) blocks, so for an unauthenticated client it shows nothing.
+3. **Sign-in, signup and the client portal didn't work against the real database.** A revoked grant on the RLS helper broke every signed-in query; signup and invites failed under RLS; the portal read data from the browser. All fixed on this branch (see "Done").
 
 ---
 
@@ -21,37 +21,28 @@ The old backlog listed 256 stories as "Done". The code exists for most of them, 
 
 | # | Item | Notes |
 |---|---|---|
-| P0-1 | **Restore the Supabase project and apply the migrations** | Project `jjxkzmxugguietyfqqai` (ats-platform) is paused. Restore it, check whether it holds any real data, then run `supabase db push`. Only the new `20261205*` files apply; the first four are already in its history. If the DB is empty or only seed data, `supabase db reset` against it is simpler. **Your call; nothing was touched.** |
-| P0-2 | **Client portal auth** | `/portal/[slug]` reads companies/jobs/pipeline from the browser with the anon key. Under RLS that returns nothing. Build a server route that validates `companies.portal_token` (or a signed link from `client_portal_invites`) and returns only what the portal shows. The scorecard route now requires the token too, so the portal page must send it. |
-| P0-3 | **Confirm a green Netlify deploy from `main`** | The build passes locally and in CI. Set env vars per `ats-platform/apps/web/.env.example`. |
-| P0-4 | **Make the repo private** (or move `docs/product/*.docx/.xlsx` out) | The competitive strategy brief, backlog and gap docs are public. |
-| P0-5 | **Re-enable scheduled jobs at launch** | They're parked in `netlify/scheduled-disabled/` (they were eating the Netlify quota). The README there has saner intervals. |
+| P0-1 | **Restore the Supabase project and apply the migrations** | Project `jjxkzmxugguietyfqqai` (ats-platform) is paused. Restore it, check whether it holds real data, then `supabase db push` (only the `20261205*` files apply). If it's only seed data, `supabase db reset` is simpler. **Your call; nothing was touched.** |
+| P0-2 | **Confirm a green Netlify deploy from `main`** | Build passes locally and in CI. Set env vars per `ats-platform/apps/web/.env.example` (`SUPABASE_SERVICE_ROLE_KEY` is now required by onboarding and the portal). |
+| P0-3 | **Make the repo private** (or move `docs/product/*.docx/.xlsx` out) | The competitive strategy brief, backlog and gap docs are public. |
+| P0-4 | **Re-enable scheduled jobs at launch** | Parked in `netlify/scheduled-disabled/`; the README there has saner intervals. |
+| P0-5 | **Smoke-test signup → invite → portal on the restored DB** | The flows were rebuilt and tested against a replayed schema, not the live project. |
 
 ## P1: before the first paying agency
 
-### Features whose queries still don't match the schema (25 sites)
-Run `tools/replay-migrations.sh` for the live list. Each needs a decision: change the query or add the column.
-
-- **Offer negotiation:** `/api/offers/[id]/rounds` uses `offer_id`, `round_index`, `offered_*`, `countered_*`; the table has `offer_letter_id`, `round_number`, `base_salary` and similar. Pay-transparency analytics depends on it.
-- **Invoices:** `/api/invoices` and the aging view use `issued_at/due_at/paid_amount`; the table has `issued_on/due_on/paid_on`.
-- **Client portal decisions:** `hooks.ts:1534/1577` writes `client_decision*` onto pipeline entries. Decisions belong in `portal_feedback`. Fix this with P0-2.
-- **BD win/loss:** `bd_close_events` columns `kind/amount/created_by` don't exist.
-- **Super-admin integrations panel:** reads `provider_connections.status/last_sync_at/last_error/is_active`. Use `error_state` or add sync-health columns (pass-20 follow-up).
-- **Commission payouts:** `commission_splits` selected with a bare `placement` embed; needs `placement:placements(...)`.
-- **Playbooks:** `read_count`, `tags` columns. **Search analytics:** `search_signals.metadata/query_fingerprint`.
-- Smaller ones: `candidates.work_experience` (use `work_history`), `jobs.show_salary_range`, `agencies.brand_color`, `email_messages.candidate_id` in merge dialog, `provider_connections.provider_email` (→ `email`), `ikhaya_tenant_ms_tenants.id` (PK is `ikhaya_agency_id`).
+### Portal follow-ups
+- **Share link:** the portal accepts `?t=<companies.portal_token>`, but nothing generates or shows that token yet. Add "Copy share link" to the client's Portal Access panel. Invites (cookie-based) work today.
+- **Logo upload** in Settings → Organization previews locally but isn't uploaded to storage.
 
 ### Built but not reachable (wire into pages)
 Components imported by nothing: `find-similar-panel`, `relationship-graph` (US-014), `rediscovery-panel` (US-117), `shortlist-presentation` (US-123), `longlist-panel`, `jd-generator-modal`, `exclusivity-panel`, `offer-rounds-panel`, `win-loss-modal`, `closing-playbook`, `activity-log-panel`, `contact-flag-badge`, `CustomFieldsPanel`, `CandidateEmailTimeline`, `EmailIntegrationCard`, `EmailOptInModal`, `connect-email-modal`, `AdminEmailSection`, `candidate-portal-invite-button`, `portal/candidate-card`, `search-feedback-badge`, `search-history-panel`.
 
-API routes with no caller: `activities/manual`, `ai/weekly-status`, `analytics/{pay-transparency,recruiter-ramp,source-of-placement}`, `applications/[id]/{calibration,stage-prep,stage-visibility}`, `bd/close-{events,reasons}`, `compliance/{external-ai-audit,legal-holds}`, `email-filter-rules`, `integrations/email/export`, `invoices`, `invoices/aging`, `offers/[id]/rounds`, `pipeline/move`, `playbooks`, `resume-parse-jobs/[id]`, `admin/email/disconnect`, `admin/impersonate/{start,consent}`.
+API routes with no caller (their queries now match the schema; they need UI): `activities/manual`, `ai/weekly-status`, `analytics/{pay-transparency,recruiter-ramp,source-of-placement}`, `applications/[id]/{calibration,stage-prep,stage-visibility}`, `bd/close-{events,reasons}`, `compliance/{external-ai-audit,legal-holds}`, `email-filter-rules`, `integrations/email/export`, `invoices`, `invoices/aging`, `pipeline/move`, `playbooks`, `resume-parse-jobs/[id]`, `admin/email/disconnect`, `admin/impersonate/{start,consent}`.
 
 Libraries with no caller: `lib/api-key-auth.ts` (**API keys can be created but no endpoint accepts them**), `lib/experiments/use-experiment.ts`, `lib/notifications/prefs.ts`, `lib/portal/client-events.ts`, `lib/email/filter-rules.ts`, `lib/email/sync/metrics.ts`.
 
 ### Other P1
-- **Submission tracking:** `candidate_pipeline_entries.submitted_at/submitted_by` now exist, but the submit-to-client flow doesn't set them yet, so SLA and recruiter-ramp analytics read zero.
-- **Settings → Tags is fake:** local state seeded with `SEED_TAGS`, never saved. Wire it to the new `tags` table (add a `category` column).
-- **Outreach inbox shows demo threads** (`DEMO_THREADS`) when no mailbox is connected. Replace with an empty state.
+- **Settings → Pipeline is local-only:** default stages live in component state and Save only toasts. Store an agency default in `agencies.settings` and use it in the add-job wizard.
+- **Client health score is hardcoded to 85** on the client detail page.
 - **Impersonation consent email is never sent** (`admin/impersonate/start` TODO). Compliance gap on support logins.
 - **Privacy portal verification email is never sent** (`privacy/submit` returns the status token but no verification link goes out).
 - **Two erasure paths:** `erase_candidate(uuid,uuid,uuid)` (API route) and `erase_candidate(uuid,uuid,uuid,uuid)` (compliance hooks). Pick one.
@@ -75,7 +66,6 @@ Libraries with no caller: `lib/api-key-auth.ts` (**API keys can be created but n
 - **`lib/supabase/hooks.ts` is 8,500 lines** (US-311). Split by domain once there's test coverage on the hooks; it's imported by nearly every page.
 - **180 lint warnings** (mostly `any` and exhaustive-deps). CI fails on errors only; flip to `--max-warnings=0` once burned down.
 - **Three `UserRole` definitions** (`types/index.ts`, `lib/constants.ts`, `lib/permissions.ts`) that disagree (`viewer/client` vs `researcher`).
-- **Make `tools/colcheck.py` fatal in CI** once the P1 list above is cleared, so schema drift can't come back.
 - `ats-platform/apps/web/Dockerfile` is unused by the Netlify deploy. Keep it only if self-hosting is planned.
 
 ---
@@ -89,3 +79,13 @@ Libraries with no caller: `lib/api-key-auth.ts` (**API keys can be created but n
 - Performance: removed a 317 KB crypto polyfill from two settings pages; lazy-loaded recharts on placements.
 - Removed: unused Drizzle package, Hono `apps/api` stub, duplicate edge function, dead components/hooks, stray npm lockfile, hardcoded revenue data.
 - Netlify crons disabled until launch (pushed to `main` separately on 2026-12-04).
+
+## Done on 2026-12-10
+
+- **Privilege escalation closed:** users could promote themselves to owner or move into another agency; any member could change the agency's plan and Stripe fields. Guard trigger on `users`, owner/admin-only agency updates on profile columns only. Tested in `supabase/tests/privilege-escalation.sql`.
+- **RLS helper fixed:** `current_agency_id()` had its grant revoked (002) and was replaced by a recursive invoker version (044). Every signed-in query failed. Restored and granted.
+- **Signup and invites work:** registration and invite acceptance moved to `/api/onboarding` (browser inserts were blocked by RLS; invites trusted user-editable metadata). The signup trigger joins pending invitations and no longer errors.
+- **Client portal auth:** `/api/portal/[slug]` with server-side access (invite cookie, `?t=` token, or recruiter session). Shows only submitted candidates; decisions saved with a feedback trail.
+- **Submissions recorded** (`submitted_at/by`, recruiter note) without resetting the candidate's stage.
+- **Real settings:** Organization and Tags load and save; Outreach shows a connect prompt instead of sample threads.
+- **Schema drift: 0.** The remaining 25 mismatches fixed (invoices, BD, playbooks, payouts, super-admin integrations…); CI now fails on any new one.
