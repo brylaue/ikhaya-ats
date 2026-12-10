@@ -66,11 +66,12 @@ export async function getAgencyContext(
   // Cache miss — fetch agency_id + role from users table
   const { data: userRow } = await supabase
     .from("users")
-    .select("agency_id, role")
+    .select("agency_id, role, is_active")
     .eq("id", user.id)
     .single();
 
-  if (!userRow?.agency_id) return null;
+  // Deactivated members (removed from the team) get no agency context.
+  if (!userRow?.agency_id || userRow.is_active === false) return null;
 
   _userId   = user.id;
   _agencyId = userRow.agency_id as string;

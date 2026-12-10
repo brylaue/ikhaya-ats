@@ -8,10 +8,9 @@
 
 -- ─── Helper: ensure current_agency_id() function exists ──────────────────────
 
-CREATE OR REPLACE FUNCTION current_agency_id()
-RETURNS uuid LANGUAGE sql STABLE AS $$
-  SELECT agency_id FROM users WHERE id = auth.uid() LIMIT 1;
-$$;
+-- current_agency_id() is defined (SECURITY DEFINER) in 002_security_hardening.
+-- The SECURITY INVOKER redefinition that used to be here recursed through the
+-- users RLS policy (stack depth exceeded on every query); removed 2026-12.
 
 -- ─── agencies (orgs) ─────────────────────────────────────────────────────────
 -- Users can only see their own agency row.

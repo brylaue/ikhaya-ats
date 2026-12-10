@@ -12,7 +12,7 @@ import { AlertsSettings } from "@/components/settings/alerts-settings";
 import { SubmissionsSettings } from "@/components/settings/submissions-settings";
 import { OffLimitsSettings } from "@/components/settings/off-limits-settings";
 import Link from "next/link";
-import { useAuditLog, usePermissions, useCustomFieldDefinitions, type AuditEntry, type AuditFilters, type CustomFieldEntity, type CustomFieldType } from "@/lib/supabase/hooks";
+import { useAuditLog, usePermissions, useCustomFieldDefinitions, useTags, type AuditEntry, type AuditFilters, type CustomFieldEntity, type CustomFieldType } from "@/lib/supabase/hooks";
 import type { Permission } from "@/lib/permissions";
 // mock-data removed — using Supabase
 import { createClient } from "@/lib/supabase/client";
@@ -80,13 +80,38 @@ const COLORS = ["#94a3b8","#60a5fa","#818cf8","#a78bfa","#34d399","#10b981","#fb
 // ─── Org Settings ─────────────────────────────────────────────────────────────
 
 function OrgSettings() {
-  const [name, setName]           = useState("Ikhaya Talent");
-  const [domain, setDomain]       = useState("ikhaya.io");
-  const [website, setWebsite]     = useState("https://ikhaya.io");
+  // Loaded from and saved to the agency row via /api/settings/agency-profile
+  // (previously hardcoded sample values with a save button that only toasted).
+  const [name, setName]           = useState("");
+  const [domain, setDomain]       = useState("");
+  const [website, setWebsite]     = useState("");
   const [logoUrl, setLogoUrl]     = useState<string | null>(null);
   const [saved, setSaved]         = useState(false);
 
-  function handleSave() {
+  useEffect(() => {
+    fetch("/api/settings/agency-profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (!p) return;
+        setName(p.name ?? "");
+        setDomain(p.domain ?? "");
+        setWebsite(p.website ?? "");
+        setLogoUrl(p.logoUrl ?? null);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function handleSave() {
+    const res = await fetch("/api/settings/agency-profile", {
+      method:  "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ name, domain, website }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      toast.error((body as { error?: string }).error ?? "Could not save organization settings");
+      return;
+    }
     setSaved(true);
     toast.success("Organization settings saved");
     setTimeout(() => setSaved(false), 2000);
@@ -371,7 +396,7 @@ function TeamSettings() {
     const supabase = createClient();
     const { error } = await supabase
       .from("users")
-      .update({ is_active: false, agency_id: null })
+      .update({ is_active: false })   // deactivated users resolve to no agency under RLS
       .eq("id", id);
 
     if (error) { toast.error("Failed to remove team member"); return; }
@@ -851,15 +876,6 @@ const TAG_COLORS = [
   "#f97316","#f59e0b","#84cc16","#10b981","#06b6d4","#3b82f6",
 ];
 
-const SEED_TAGS: AgencyTag[] = [
-  { id: "t1", name: "React",          category: "skills",     color: "#06b6d4" },
-  { id: "t2", name: "Python",         category: "skills",     color: "#3b82f6" },
-  { id: "t3", name: "Fintech",        category: "industries", color: "#8b5cf6" },
-  { id: "t4", name: "SaaS",           category: "industries", color: "#6366f1" },
-  { id: "t5", name: "LinkedIn",       category: "sources",    color: "#0ea5e9" },
-  { id: "t6", name: "Referral",       category: "sources",    color: "#10b981" },
-  { id: "t7", name: "High-priority",  category: "custom",     color: "#ef4444" },
-];
 
 function TagPill({ tag, onDelete }: { tag: AgencyTag; onDelete: () => void }) {
   return (
@@ -880,37 +896,30 @@ function TagPill({ tag, onDelete }: { tag: AgencyTag; onDelete: () => void }) {
 }
 
 function TagSettings() {
-  const [tags,        setTags]       = useState<AgencyTag[]>(SEED_TAGS);
+  // Persisted in the `tags` table (previously local state seeded with samples
+  // that were never saved). Adds and deletes save immediately.
+  const { tags, createTag, deleteTag: removeTag } = useTags();
   const [activeTab,   setActiveTab]  = useState<TagCategory>("skills");
   const [newName,     setNewName]    = useState("");
   const [newColor,    setNewColor]   = useState(TAG_COLORS[0]);
-  const [saved,       setSaved]      = useState(false);
 
   const tabTags = tags.filter((t) => t.category === activeTab);
 
-  function addTag() {
+  async function addTag() {
     const trimmed = newName.trim();
     if (!trimmed) return;
     if (tags.some((t) => t.name.toLowerCase() === trimmed.toLowerCase() && t.category === activeTab)) {
       toast.error("Tag already exists in this category");
       return;
     }
-    setTags((prev) => [
-      ...prev,
-      { id: `t${Date.now()}`, name: trimmed, category: activeTab, color: newColor },
-    ]);
+    const created = await createTag(trimmed, newColor, activeTab);
+    if (!created) { toast.error("Could not add tag"); return; }
     setNewName("");
     toast.success(`Tag "${trimmed}" added`);
   }
 
-  function deleteTag(id: string) {
-    setTags((prev) => prev.filter((t) => t.id !== id));
-  }
-
-  function handleSave() {
-    setSaved(true);
-    toast.success("Tag taxonomy saved");
-    setTimeout(() => setSaved(false), 2000);
+  async function deleteTag(id: string) {
+    await removeTag(id);
   }
 
   return (
@@ -995,14 +1004,7 @@ function TagSettings() {
 
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">{tags.length} total tags across {TAG_CATEGORIES.length} categories</p>
-        <button
-          onClick={handleSave}
-          className={cn("flex items-center gap-1.5 rounded-md px-4 py-2 text-sm font-semibold transition-colors",
-            saved ? "bg-emerald-600 text-white" : "bg-brand-600 text-white hover:bg-brand-700"
-          )}
-        >
-          {saved ? <><Check className="h-4 w-4" />Saved!</> : "Save taxonomy"}
-        </button>
+        <span className="text-xs text-muted-foreground">Changes save automatically</span>
       </div>
     </div>
   );

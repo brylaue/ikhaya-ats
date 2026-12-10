@@ -454,20 +454,32 @@ export function SubmitToClientModal({ candidate, onClose, onSubmitted }: SubmitT
       const firstStageId = stages?.[0]?.id;
       if (!firstStageId) throw new Error("No pipeline stages found for this job");
 
-      // Upsert the pipeline entry (ignore if already exists)
-      const { error: entryErr } = await supabase
+      // Mark the candidate as submitted to the client. If they're already in
+      // this job's pipeline, keep their current stage (the old upsert reset
+      // them to stage 1); otherwise add them at the first stage.
+      const recruiterNote = [note.trim(), ...highlights.map((h) => `• ${h}`)].filter(Boolean).join("\n") || null;
+      const submission = {
+        submitted_at:   new Date().toISOString(),
+        submitted_by:   user.id,
+        recruiter_note: recruiterNote,
+      };
+      const { data: existing } = await supabase
         .from("candidate_pipeline_entries")
-        .upsert(
-          {
+        .select("id")
+        .eq("candidate_id", candidate.id)
+        .eq("job_id", selectedJob.id)
+        .maybeSingle();
+      const { error: entryErr } = existing
+        ? await supabase.from("candidate_pipeline_entries").update(submission).eq("id", existing.id)
+        : await supabase.from("candidate_pipeline_entries").insert({
             agency_id:        userRow.agency_id,
             job_id:           selectedJob.id,
             candidate_id:     candidate.id,
             stage_id:         firstStageId,
             status:           "active",
             entered_stage_at: new Date().toISOString(),
-          },
-          { onConflict: "candidate_id,job_id", ignoreDuplicates: false }
-        );
+            ...submission,
+          });
       if (entryErr) throw entryErr;
 
       // Log submission activity on the candidate

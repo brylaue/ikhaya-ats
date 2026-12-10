@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolvePortalAccess } from "@/lib/portal/access";
 import { createClient } from "@supabase/supabase-js";
 import { checkCsrf } from "@/lib/csrf";
 import { rateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
@@ -11,7 +12,7 @@ const supabaseAdminKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 //
 // Body:
 //   portalSlug:     string
-//   portalToken:    string   (companies.portal_token — required)
+//   portalToken?:   string   (companies.portal_token, when not using an invite cookie)
 //   candidateId:    string
 //   clientName:     string
 //   clientEmail?:   string
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
       notes,
     } = body as {
       portalSlug:     string;
-      portalToken:    string;
+      portalToken?:   string;
       candidateId:    string;
       clientName:     string;
       clientEmail?:   string;
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
       notes?:         string;
     };
 
-    if (!portalSlug || !portalToken || !candidateId || !clientName) {
+    if (!portalSlug || !candidateId || !clientName) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
     }
 
@@ -83,16 +84,10 @@ export async function POST(req: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // A portal is a company with a portal_slug; the slug alone is guessable, so
-    // the caller must also present the company's portal_token.
-    // (Previously this read a `client_portals` table that never existed, so
-    // every submission 404'd.)
-    const { data: portal } = await supabase
-      .from("companies")
-      .select("id, agency_id")
-      .eq("portal_slug", portalSlug)
-      .eq("portal_token", portalToken)
-      .maybeSingle();
+    // Same access rules as the rest of the portal (invite cookie, portal
+    // token or recruiter session); the slug alone is guessable.
+    const access = await resolvePortalAccess(req, portalSlug, portalToken ?? null);
+    const portal = access ? { id: access.company.id, agency_id: access.company.agency_id } : null;
 
     if (!portal) {
       return NextResponse.json({ error: "Portal not found" }, { status: 404 });

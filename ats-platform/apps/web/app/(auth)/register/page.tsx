@@ -79,23 +79,21 @@ function AgencySetupStep() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setError("Not authenticated — please sign in first"); setSaving(false); return; }
 
-      const { data: agency, error: agencyErr } = await supabase
-        .from("agencies")
-        .insert({ name: agencyName.trim(), domain: agencyDomain.trim() || null, plan: "starter" })
-        .select("id")
-        .single();
-      if (agencyErr) throw agencyErr;
-
-      const { error: userErr } = await supabase
-        .from("users")
-        .upsert({
-          id:        user.id,
-          agency_id: agency.id,
-          email:     user.email ?? "",
-          full_name: fullName.trim(),
-          role:      "admin",
-        });
-      if (userErr) throw userErr;
+      // Created server-side (RLS has no INSERT path for a user with no agency yet).
+      const res = await fetch("/api/onboarding", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({
+          action:       "register",
+          agencyName:   agencyName.trim(),
+          agencyDomain: agencyDomain.trim() || null,
+          fullName:     fullName.trim(),
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error((body as { error?: string }).error ?? "Failed to create agency");
+      }
 
       toast.success("Agency created! Welcome to Ikhaya Talent.");
       router.push("/onboarding");

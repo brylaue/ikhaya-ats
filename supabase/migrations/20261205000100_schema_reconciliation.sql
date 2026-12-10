@@ -19,9 +19,11 @@ CREATE TABLE IF NOT EXISTS tags (
   id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   agency_id   uuid        NOT NULL REFERENCES agencies(id) ON DELETE CASCADE,
   name        text        NOT NULL,
+  category    text        NOT NULL DEFAULT 'custom'
+              CHECK (category IN ('skills','industries','sources','custom')),
   color       text        NOT NULL DEFAULT '#6366f1',
   created_at  timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (agency_id, name)
+  UNIQUE (agency_id, category, name)
 );
 
 CREATE TABLE IF NOT EXISTS candidate_tags (
@@ -171,3 +173,166 @@ CREATE INDEX IF NOT EXISTS candidate_email_links_agency_idx ON candidate_email_l
 ALTER TABLE companies  ADD COLUMN IF NOT EXISTS owner_id uuid REFERENCES users(id) ON DELETE SET NULL;
 ALTER TABLE users      ADD COLUMN IF NOT EXISTS hired_at date;
 ALTER TABLE placements ADD COLUMN IF NOT EXISTS fee_type text;
+
+-- Agency brand colour for branded résumé exports.
+ALTER TABLE agencies ADD COLUMN IF NOT EXISTS brand_color text;
+
+-- ─── 5. Client portal submission fields ──────────────────────────────────────
+-- What the client sees for a submitted candidate and their latest decision.
+-- Written by the recruiter (note/score) and by /api/portal/[slug] (decision);
+-- the full decision trail is in portal_feedback.
+ALTER TABLE candidate_pipeline_entries
+  ADD COLUMN IF NOT EXISTS recruiter_note         text,
+  ADD COLUMN IF NOT EXISTS score                  smallint CHECK (score BETWEEN 0 AND 100),
+  ADD COLUMN IF NOT EXISTS client_decision        text CHECK (client_decision IN ('advance','hold','pass')),
+  ADD COLUMN IF NOT EXISTS client_decision_reason text,
+  ADD COLUMN IF NOT EXISTS client_decision_note   text,
+  ADD COLUMN IF NOT EXISTS client_decided_at      timestamptz;
+
+-- ─── 6. Privilege-escalation fixes on users / agencies ───────────────────────
+-- users_self_update let any signed-in user UPDATE their own row with any
+-- values — including role = 'owner' or another agency's agency_id.
+-- agency_self_update let any member rewrite plan, Stripe and feature fields.
+-- Onboarding now creates these rows server-side (/api/onboarding), so the
+-- browser no longer needs INSERT on either table.
+
+-- users: role / agency / activation changes need an owner or admin of the
+-- same agency, can't move anyone to another agency, and only an owner can
+-- grant 'owner'. Service-role and migration code is unaffected.
+-- SECURITY INVOKER on purpose: current_user must be the caller's role
+-- (inside a definer function it is always the owner, which skipped the guard).
+CREATE OR REPLACE FUNCTION users_guard_privileged_columns()
+RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$
+DECLARE
+  caller_role text;
+BEGIN
+  IF current_user NOT IN ('authenticated', 'anon') THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.agency_id IS DISTINCT FROM OLD.agency_id AND NEW.agency_id IS NOT NULL THEN
+    RAISE EXCEPTION 'users.agency_id cannot be changed from the client' USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.role IS DISTINCT FROM OLD.role
+     OR NEW.is_active IS DISTINCT FROM OLD.is_active
+     OR NEW.agency_id IS DISTINCT FROM OLD.agency_id THEN
+    SELECT role INTO caller_role FROM users WHERE id = auth.uid() AND agency_id = OLD.agency_id;
+    IF caller_role IS NULL OR caller_role NOT IN ('owner', 'admin') THEN
+      RAISE EXCEPTION 'only agency owners/admins can change role or membership' USING ERRCODE = '42501';
+    END IF;
+    IF NEW.role = 'owner' AND OLD.role IS DISTINCT FROM 'owner' AND caller_role <> 'owner' THEN
+      RAISE EXCEPTION 'only an owner can grant the owner role' USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_users_guard_privileged_columns ON users;
+CREATE TRIGGER trg_users_guard_privileged_columns
+  BEFORE UPDATE ON users
+  FOR EACH ROW EXECUTE FUNCTION users_guard_privileged_columns();
+
+DROP POLICY IF EXISTS users_agency_insert ON users;
+
+-- agencies: owners/admins only, and only profile/branding columns.
+DROP POLICY IF EXISTS agency_self_update ON agencies;
+CREATE POLICY agency_admin_update ON agencies FOR UPDATE
+  TO authenticated
+  USING (
+    id = current_agency_id()
+    AND EXISTS (SELECT 1 FROM users WHERE id = auth.uid() AND agency_id = agencies.id AND role IN ('owner','admin'))
+  )
+  WITH CHECK (id = current_agency_id());
+
+REVOKE INSERT, UPDATE, DELETE ON agencies FROM anon, authenticated;
+GRANT UPDATE (name, legal_name, domain, website, logo_url, brand_color, support_email,
+              mailing_address, can_spam_address, ai_transparency_enabled, portal_domain)
+  ON agencies TO authenticated;
+
+-- ─── 7. RLS helper + signup provisioning ─────────────────────────────────────
+-- 002_security_hardening revoked EXECUTE on current_agency_id() from
+-- `authenticated`. Nearly every RLS policy calls it, so every signed-in query
+-- failed with "permission denied for function current_agency_id". It only
+-- returns the caller's own agency, so granting it back is safe.
+-- Re-assert the definer version (an invoker copy would recurse through the
+-- users RLS policy). Deactivated members (Settings → Team → Remove) resolve to
+-- no agency, so they lose access everywhere RLS applies.
+CREATE OR REPLACE FUNCTION public.current_agency_id()
+RETURNS UUID
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT agency_id FROM public.users WHERE id = auth.uid() AND is_active IS NOT FALSE;
+$$;
+GRANT EXECUTE ON FUNCTION public.current_agency_id() TO authenticated;
+
+-- Triggers that fire while handle_new_auth_user() (search_path '') inserts an
+-- agency referenced unqualified tables, so every signup failed.
+ALTER FUNCTION public.create_default_retention_policy() SET search_path = public;
+ALTER FUNCTION public.seed_default_processing_records() SET search_path = public;
+
+-- New auth users: if a pending team invitation matches their email, join that
+-- agency with the invited role (and mark the invite accepted). Otherwise
+-- provision a new agency they own — the previous behaviour, which also ran for
+-- invitees and gave every invited teammate a stray agency of their own.
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_agency_id UUID;
+  v_invite    RECORD;
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.users WHERE email = NEW.email) THEN
+    UPDATE public.users SET id = NEW.id WHERE email = NEW.email AND id != NEW.id;
+    RETURN NEW;
+  END IF;
+
+  SELECT id, agency_id, role INTO v_invite
+    FROM public.team_invitations
+   WHERE lower(email) = lower(NEW.email)
+     AND accepted_at IS NULL
+     AND (expires_at IS NULL OR expires_at > now())
+   ORDER BY created_at DESC
+   LIMIT 1;
+
+  IF FOUND THEN
+    INSERT INTO public.users (id, agency_id, email, full_name, role)
+    VALUES (
+      NEW.id, v_invite.agency_id, NEW.email,
+      coalesce(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+      CASE WHEN v_invite.role IN ('admin','senior_recruiter','recruiter','researcher') THEN v_invite.role ELSE 'recruiter' END
+    );
+    UPDATE public.team_invitations SET accepted_at = now() WHERE id = v_invite.id;
+    RETURN NEW;
+  END IF;
+
+  INSERT INTO public.agencies (name, slug)
+  VALUES (
+    coalesce(NEW.raw_user_meta_data->>'agency_name', split_part(NEW.email, '@', 2)),
+    regexp_replace(
+      lower(coalesce(NEW.raw_user_meta_data->>'agency_name', split_part(NEW.email, '@', 2))),
+      '[^a-z0-9]+', '-', 'g'
+    ) || '-' || substr(replace(NEW.id::text, '-', ''), 1, 6)
+  )
+  RETURNING id INTO v_agency_id;
+
+  INSERT INTO public.users (id, agency_id, email, full_name, role)
+  VALUES (
+    NEW.id, v_agency_id, NEW.email,
+    coalesce(NEW.raw_user_meta_data->>'full_name', split_part(NEW.email, '@', 1)),
+    'owner'
+  );
+
+  RETURN NEW;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.handle_new_auth_user() FROM PUBLIC, anon, authenticated;
