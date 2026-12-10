@@ -136,7 +136,7 @@ export async function GET(req: NextRequest) {
       id, split_pct, amount, role, payout_status, paid_at, notes, created_at,
       placement_id,
       user:users(id, full_name, email),
-      placement:placements(id, placed_at, start_date, fee_amount, fee_currency, fee_type, fee_percentage,
+      placement:placements(id, placed_at, start_date, fee_amount, fee_currency:currency, fee_type, fee_percentage:fee_pct,
         candidate:candidates(first_name, last_name),
         job:jobs(title, company:companies(name))
       )

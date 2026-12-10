@@ -46,7 +46,7 @@ export async function GET(
     db.from("candidates").select("id", { count: "exact", head: true }).eq("agency_id", id),
     db.from("candidate_pipeline_entries").select("id", { count: "exact", head: true }).eq("agency_id", id),
     db.from("placements").select("id", { count: "exact", head: true }).eq("agency_id", id),
-    db.from("provider_connections").select("provider, status").eq("agency_id", id).eq("is_active", true),
+    db.from("provider_connections").select("provider, status:error_state, sync_enabled").eq("agency_id", id).eq("sync_enabled", true),
     db.from("audit_log").select("id, action, resource_type:entity_type, performed_at:created_at, detail:metadata").eq("agency_id", id).order("created_at", { ascending: false }).limit(10),
     db.from("dsars").select("id", { count: "exact", head: true }).eq("agency_id", id).not("status", "in", '("fulfilled","denied","withdrawn")'),
     // US-467: most recent open/pending support tickets

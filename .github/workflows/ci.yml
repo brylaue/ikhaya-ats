@@ -70,7 +70,7 @@ jobs:
       PGPASSWORD: postgres
     steps:
       - uses: actions/checkout@v4
-      # Fails on any migration error or any public table without RLS.
-      # Schema-drift mismatches are printed but not yet fatal (see BACKLOG.md).
+      # Fails on any migration error, any public table without RLS, or any app
+      # query that references a table/column the schema doesn't have.
       - name: Replay migrations from empty
         run: tools/replay-migrations.sh

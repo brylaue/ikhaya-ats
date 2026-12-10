@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
   const [agenciesRes, marketplaceRes, providerRes] = await Promise.all([
     db.from("agencies").select("id, name").order("name"),
     db.from("agency_connectors").select("agency_id, connector_key, enabled, last_sync_at, last_sync_status, last_error, error_count_7d"),
-    db.from("provider_connections").select("agency_id, provider, status, last_sync_at, last_error"),
+    db.from("provider_connections").select("agency_id, provider, sync_enabled, error_state, updated_at"),
   ]);
 
   if (agenciesRes.error) {
@@ -71,10 +71,11 @@ export async function GET(req: NextRequest) {
       tenantName:   nameMap.get(p.agency_id) ?? "(unknown)",
       source:       "auth",
       key:          p.provider,
-      enabled:      p.status === "active",
-      status:       (p.status ?? "active") as IntegrationRow["status"],
-      lastSyncAt:   p.last_sync_at ?? null,
-      lastError:    p.last_error ?? null,
+      // provider_connections has no status column: derive it from error_state
+      enabled:      p.sync_enabled,
+      status:       (p.error_state ? "error" : p.sync_enabled ? "active" : "never") as IntegrationRow["status"],
+      lastSyncAt:   p.updated_at ?? null,
+      lastError:    p.error_state ?? null,
       errorCount7d: 0,
     });
   }

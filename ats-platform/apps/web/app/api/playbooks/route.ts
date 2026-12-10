@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
     .from("playbooks")
     .insert({
       agency_id:    ctx.agencyId,
+      // slug is unique per agency; suffix keeps two playbooks with one title apart
+      slug:         `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "playbook"}-${Date.now().toString(36)}`,
       title, body_md,
       context_keys: ctxKeys,
       tags,

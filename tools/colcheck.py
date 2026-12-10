@@ -43,7 +43,9 @@ for root,_,files in os.walk(app):
             line=s.count('\n',0,m.start())+1
             for cm in CALL.finditer(chunk):
                 kind=cm.group(1); arg=next(g for g in cm.groups()[1:] if g is not None)
-                names=top_cols(arg) if kind=='select' else ([arg.split('.')[0].split('->')[0]] if kind!='filter' else [arg])
+                if kind!='select' and '.' in arg.split('->')[0]:
+                    continue   # filter on an embedded resource, e.g. .eq("jobs.company_id", …)
+                names=top_cols(arg) if kind=='select' else ([arg.split('->')[0]] if kind!='filter' else [arg])
                 for n in names:
                     if '.' in n or not re.fullmatch(r'[a-z_][a-z0-9_]*',n): continue
                     if n not in cols[t]: issues[(p,line,t)].add(n)

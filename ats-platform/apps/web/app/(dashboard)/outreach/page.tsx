@@ -299,85 +299,6 @@ function SequenceDetail({ seq, onClose, onEnroll, onClone, onDelete, onEdit }: {
 
 // ─── Demo inbox threads (shown when email not yet connected) ─────────────────
 
-const DEMO_THREADS: InboxThread[] = [
-  {
-    id: "dt1", candidate: "Michael Chen", candidateTitle: "VP of Engineering",
-    candidateEmail: "m.chen@example.com", subject: "Re: VP Engineering opportunity at NovaTech",
-    preview: "Thanks for reaching out — I'm definitely open to hearing more. When works for a call?",
-    time: "10:42 AM", timestamp: Date.now() - 1800000, read: false, starred: true,
-    archived: false, stage: "screening", tags: [],
-    suggestedAction: "schedule_interview",
-    messages: [
-      { id: "m1a", from: "Alex Rivera", fromEmail: "alex@ikhaya.io", direction: "outbound",
-        subject: "VP Engineering opportunity at NovaTech", time: "Yesterday 9:15 AM", timestamp: Date.now() - 86400000,
-        body: "Hi Michael,\n\nI came across your background at DataStream and wanted to reach out about an exciting VP of Engineering role with one of our clients, NovaTech Solutions.\n\nThey're building a next-gen fintech platform and looking for someone with exactly your background in distributed systems and team leadership.\n\nWould you be open to a brief 20-minute call this week?\n\nBest,\nAlex Rivera\nIkhaya Talent" },
-      { id: "m1b", from: "Michael Chen", fromEmail: "m.chen@example.com", direction: "inbound",
-        subject: "Re: VP Engineering opportunity at NovaTech", time: "10:42 AM", timestamp: Date.now() - 1800000,
-        body: "Hi Alex,\n\nThanks for reaching out — I'm definitely open to hearing more. The fintech space is interesting and NovaTech has been on my radar.\n\nWhen works for a call? I'm free Thursday afternoon or Friday morning.\n\nMichael" },
-    ],
-  },
-  {
-    id: "dt2", candidate: "Priya Nair", candidateTitle: "AI/ML Engineering Lead",
-    candidateEmail: "p.nair@example.com", subject: "Head of AI — would love more details",
-    preview: "Could you share the JD and comp range? I'm selectively exploring right now.",
-    time: "9:14 AM", timestamp: Date.now() - 5400000, read: false, starred: false,
-    archived: false, stage: "submitted", tags: ["Hot"],
-    messages: [
-      { id: "m2a", from: "Jordan Kim", fromEmail: "jordan@ikhaya.io", direction: "outbound",
-        subject: "Head of AI opportunity — top-tier team", time: "Yesterday 2:00 PM", timestamp: Date.now() - 82800000,
-        body: "Hi Priya,\n\nYour work on the ML platform at Waymo caught my attention. I'm working with a client looking for a Head of AI to build their ML function from the ground up.\n\nSerious comp, strong board, real ownership. Would you be open to learning more?\n\nJordan Kim\nIkhaya Talent" },
-      { id: "m2b", from: "Priya Nair", fromEmail: "p.nair@example.com", direction: "inbound",
-        subject: "Re: Head of AI opportunity — top-tier team", time: "9:14 AM", timestamp: Date.now() - 5400000,
-        body: "Hi Jordan,\n\nInteresting timing — could you share the JD and comp range? I'm selectively exploring right now but this sounds like it could be worth a conversation.\n\nPriya" },
-    ],
-  },
-  {
-    id: "dt3", candidate: "Sarah Kim", candidateTitle: "Chief Product Officer",
-    candidateEmail: "s.kim@example.com", subject: "CPO role — not the right fit right now",
-    preview: "I appreciate you thinking of me, but I'm committed to my current role through year end.",
-    time: "Yesterday", timestamp: Date.now() - 172800000, read: true, starred: false,
-    archived: false, stage: "client_review", tags: ["Declined"],
-    messages: [
-      { id: "m3a", from: "Alex Rivera", fromEmail: "alex@ikhaya.io", direction: "outbound",
-        subject: "Confidential search — CPO at a Series B company", time: "2 days ago", timestamp: Date.now() - 259200000,
-        body: "Hi Sarah,\n\nI'm conducting a confidential search for a CPO role at a well-funded Series B company. Given your background building product orgs at scale, I thought you might be interested or could refer someone.\n\nHappy to share details on a brief call.\n\nAlex" },
-      { id: "m3b", from: "Sarah Kim", fromEmail: "s.kim@example.com", direction: "inbound",
-        subject: "Re: Confidential search — CPO at a Series B company", time: "Yesterday", timestamp: Date.now() - 172800000,
-        body: "Hi Alex,\n\nI appreciate you thinking of me. I'm committed to my current role through year end — the timing isn't right.\n\nThat said, I'd be happy to refer a couple of people who might be a great fit. Can you send me the JD?\n\nSarah" },
-    ],
-  },
-  {
-    id: "dt4", candidate: "David Park", candidateTitle: "Staff Software Engineer",
-    candidateEmail: "d.park@example.com", subject: "Re: Eng Director role — interested in Q3",
-    preview: "Not actively looking but Q3 timing could work. Let's stay in touch.",
-    time: "Mon", timestamp: Date.now() - 345600000, read: true, starred: false,
-    archived: false, tags: [], stage: "sourced",
-    messages: [
-      { id: "m4a", from: "Jordan Kim", fromEmail: "jordan@ikhaya.io", direction: "outbound",
-        subject: "Engineering Director opportunity", time: "Last week", timestamp: Date.now() - 604800000,
-        body: "Hi David,\n\nI came across your profile and your work on Stripe's distributed systems team is impressive. I'm working with a company looking for an Engineering Director to lead their platform engineering group.\n\nWould you be open to a quick conversation?\n\nJordan" },
-      { id: "m4b", from: "David Park", fromEmail: "d.park@example.com", direction: "inbound",
-        subject: "Re: Engineering Director opportunity", time: "Mon", timestamp: Date.now() - 345600000,
-        body: "Hi Jordan,\n\nNot actively looking right now but Q3 timing could potentially work depending on what's out there. Let's stay in touch and reconnect in a couple months.\n\nDavid" },
-    ],
-  },
-  {
-    id: "dt5", candidate: "Emma Rodriguez", candidateTitle: "Design Director",
-    candidateEmail: "e.rodriguez@example.com", subject: "Head of Design — very interested!",
-    preview: "This is exactly what I've been looking for. Can we jump on a call tomorrow?",
-    time: "Mon", timestamp: Date.now() - 432000000, read: true, starred: true,
-    archived: false, stage: "interview", tags: ["Hot"],
-    suggestedAction: "advance_stage",
-    messages: [
-      { id: "m5a", from: "Jordan Kim", fromEmail: "jordan@ikhaya.io", direction: "outbound",
-        subject: "Head of Design — building a world-class design org", time: "Last week", timestamp: Date.now() - 691200000,
-        body: "Hi Emma,\n\nYour work at Figma on design systems is remarkable. I'm working with a client who is building a consumer product from the ground up and needs a Head of Design to define the entire design culture.\n\nWould this be worth a conversation?\n\nJordan" },
-      { id: "m5b", from: "Emma Rodriguez", fromEmail: "e.rodriguez@example.com", direction: "inbound",
-        subject: "Re: Head of Design — building a world-class design org", time: "Mon", timestamp: Date.now() - 432000000,
-        body: "Hi Jordan!\n\nThis is exactly what I've been looking for — the chance to build something from scratch. I'd love to hear more.\n\nCan we jump on a call tomorrow? I'm free 2-5pm PST.\n\nEmma" },
-    ],
-  },
-];
 
 // ─── Sequence Builder Modal ───────────────────────────────────────────────────
 
@@ -1371,11 +1292,12 @@ export default function OutreachPage() {
   const hasEmailConnected = isConnected("google") || isConnected("microsoft");
   const activeJobs = jobs.filter((j) => j.status === "active");
 
-  // Map EmailThreadRecord → InboxThread when real data arrives; demo threads otherwise
+  // Map EmailThreadRecord → InboxThread when real data arrives
   useEffect(() => {
     if (!hasEmailConnected) {
-      setThreads(DEMO_THREADS);
-      setSelectedThread(DEMO_THREADS[0]);
+      // No mailbox connected: show the connect CTA, not sample conversations.
+      setThreads([]);
+      setSelectedThread(null);
       return;
     }
     setThreads(

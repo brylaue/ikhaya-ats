@@ -38,4 +38,6 @@ NORLS=$(psql -d "$URL" -tAc "select string_agg(tablename,' ') from pg_tables whe
 echo "rls: OK"
 psql -d "$URL" -tA -F $'\t' -c "select table_name, column_name from information_schema.columns where table_schema='public'" > /tmp/schema.$$.tsv
 python3 "$ROOT/tools/colcheck.py" "$ROOT/ats-platform/apps/web" /tmp/schema.$$.tsv | tee /tmp/colcheck.$$.txt
-echo "colcheck: $(wc -l < /tmp/colcheck.$$.txt) query/schema mismatches (see BACKLOG.md)"
+N=$(wc -l < /tmp/colcheck.$$.txt)
+echo "colcheck: $N query/schema mismatches"
+[ "$N" -eq 0 ] || exit 1

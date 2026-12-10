@@ -157,6 +157,8 @@ CREATE TABLE IF NOT EXISTS playbooks (
   body_md       text        NOT NULL,
   video_url     text,
   context_keys  text[]      NOT NULL DEFAULT '{}',  -- e.g. {'boolean_search','intake_form'}
+  tags          text[]      NOT NULL DEFAULT '{}',
+  read_count    integer     NOT NULL DEFAULT 0,
   required      boolean     NOT NULL DEFAULT false,
   required_by   date,
   published     boolean     NOT NULL DEFAULT true,
@@ -179,6 +181,19 @@ CREATE TABLE IF NOT EXISTS playbook_reads (
   CONSTRAINT pbr_unique UNIQUE (playbook_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS pbr_agency_idx ON playbook_reads (agency_id);
+
+-- Keep playbooks.read_count in step with playbook_reads (read by /api/playbooks).
+CREATE OR REPLACE FUNCTION playbook_reads_bump_count()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  UPDATE playbooks SET read_count = read_count + 1 WHERE id = NEW.playbook_id;
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS trg_playbook_reads_bump ON playbook_reads;
+CREATE TRIGGER trg_playbook_reads_bump
+  AFTER INSERT ON playbook_reads
+  FOR EACH ROW EXECUTE FUNCTION playbook_reads_bump_count();
 
 ALTER TABLE playbooks      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE playbook_reads ENABLE ROW LEVEL SECURITY;
@@ -210,11 +225,13 @@ CREATE TABLE IF NOT EXISTS invoices (
   invoice_number  text        NOT NULL,
   amount          numeric(12,2) NOT NULL,
   currency        text        NOT NULL DEFAULT 'USD',
-  issued_on       date        NOT NULL,
-  due_on          date        NOT NULL,
+  issued_at       date        NOT NULL,
+  due_at          date        NOT NULL,
+  paid_amount     numeric(12,2) NOT NULL DEFAULT 0,
   paid_on         date,
-  status          text        NOT NULL DEFAULT 'open'
-                              CHECK (status IN ('open','paid','void','written_off')),
+  status          text        NOT NULL DEFAULT 'draft'
+                              CHECK (status IN ('draft','sent','partial','paid','void','written_off')),
+  created_by      uuid        REFERENCES users(id) ON DELETE SET NULL,
   external_ref    text,       -- QuickBooks / Xero invoice id
   notes           text,
   created_at      timestamptz NOT NULL DEFAULT now(),
@@ -223,7 +240,7 @@ CREATE TABLE IF NOT EXISTS invoices (
 );
 CREATE INDEX IF NOT EXISTS inv_agency_status_idx ON invoices (agency_id, status);
 CREATE INDEX IF NOT EXISTS inv_company_idx       ON invoices (company_id);
-CREATE INDEX IF NOT EXISTS inv_due_on_idx        ON invoices (due_on) WHERE status = 'open';
+CREATE INDEX IF NOT EXISTS inv_due_at_idx        ON invoices (agency_id, due_at) WHERE status IN ('sent','partial');
 
 ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 DO $$ BEGIN
@@ -235,19 +252,23 @@ DO $$ BEGIN
 END $$;
 
 -- Aging view — used by the dashboard.
+-- Shape matches /api/invoices and /api/invoices/aging (reconciled 2026-12:
+-- the table and the routes had been written against different column names).
 CREATE OR REPLACE VIEW invoices_aging_view WITH (security_invoker = true) AS
 SELECT
-  i.agency_id, i.company_id, c.name AS company_name, i.id AS invoice_id,
-  i.invoice_number, i.amount, i.currency, i.issued_on, i.due_on, i.status,
+  i.id, i.agency_id, i.company_id, c.name AS company_name,
+  i.invoice_number, i.amount, i.paid_amount, i.currency, i.status,
+  i.issued_at, i.due_at,
+  CASE WHEN i.status IN ('sent','partial') THEN i.amount - i.paid_amount ELSE 0 END AS outstanding,
+  GREATEST(current_date - i.due_at, 0) AS age_days,
   CASE
-    WHEN i.status <> 'open' THEN 'closed'
-    WHEN i.due_on >=  current_date              THEN 'current'
-    WHEN i.due_on >=  current_date - interval '30 days' THEN '1_30'
-    WHEN i.due_on >=  current_date - interval '60 days' THEN '31_60'
-    WHEN i.due_on >=  current_date - interval '90 days' THEN '61_90'
+    WHEN i.status NOT IN ('sent','partial') THEN 'closed'
+    WHEN i.due_at >= current_date                    THEN 'current'
+    WHEN i.due_at >= current_date - 30               THEN '1_30'
+    WHEN i.due_at >= current_date - 60               THEN '31_60'
+    WHEN i.due_at >= current_date - 90               THEN '61_90'
     ELSE '91_plus'
-  END AS aging_bucket,
-  (current_date - i.due_on)::int AS days_overdue
+  END AS bucket
 FROM invoices i
 JOIN companies c ON c.id = i.company_id;
 
@@ -292,15 +313,17 @@ CREATE INDEX IF NOT EXISTS cpe_calibration_idx
 --
 -- Free-form taxonomy per agency. Recorded on a closed prospect OR a closed req
 -- (closed without placement). Recruiter picks from the taxonomy and adds notes.
+-- Shape matches /api/bd/close-events and /api/bd/close-reasons (reconciled 2026-12).
 -- ──────────────────────────────────────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS bd_close_reason_taxonomy (
   id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   agency_id   uuid        NOT NULL REFERENCES agencies(id) ON DELETE CASCADE,
   code        text        NOT NULL,   -- 'lost_competitor' | 'client_cancelled' | ...
   label       text        NOT NULL,
-  kind        text        NOT NULL CHECK (kind IN ('prospect','req','both')),
+  kind        text        NOT NULL CHECK (kind IN ('win','loss')),
   sort_order  integer     NOT NULL DEFAULT 100,
   active      boolean     NOT NULL DEFAULT true,
+  created_at  timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT bdr_agency_code UNIQUE (agency_id, code, kind)
 );
 CREATE INDEX IF NOT EXISTS bdr_agency_idx ON bd_close_reason_taxonomy (agency_id);
@@ -308,12 +331,14 @@ CREATE INDEX IF NOT EXISTS bdr_agency_idx ON bd_close_reason_taxonomy (agency_id
 CREATE TABLE IF NOT EXISTS bd_close_events (
   id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
   agency_id        uuid        NOT NULL REFERENCES agencies(id) ON DELETE CASCADE,
-  entity_type      text        NOT NULL CHECK (entity_type IN ('prospect','req')),
+  entity_type      text        NOT NULL CHECK (entity_type IN ('company','job','prospect','candidate')),
   entity_id        uuid        NOT NULL,
+  kind             text        NOT NULL CHECK (kind IN ('win','loss')),
   reason_code      text        NOT NULL,
   notes            text,
   competitor_name  text,
-  recorded_by      uuid        REFERENCES users(id) ON DELETE SET NULL,
+  amount           numeric(12,2),
+  created_by       uuid        REFERENCES users(id) ON DELETE SET NULL,
   created_at       timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS bde_agency_idx    ON bd_close_events (agency_id, created_at DESC);
