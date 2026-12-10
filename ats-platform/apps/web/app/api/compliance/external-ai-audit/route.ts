@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   const p = req.nextUrl.searchParams;
   let q = supabase.from("audit_log")
-    .select("id, created_at, actor_user_id, oauth_client_id, oauth_client_name, tool_name, prompt_hash, model_name, action, entity_type, entity_id")
+    .select("id, created_at, actor_user_id:user_id, oauth_client_id, oauth_client_name, tool_name, prompt_hash, model_name, action, entity_type, entity_id")
     .not("oauth_client_id", "is", null)
     .order("created_at", { ascending: false })
     .limit(Math.min(1000, Math.max(1, parseInt(p.get("limit") ?? "500", 10) || 500)));

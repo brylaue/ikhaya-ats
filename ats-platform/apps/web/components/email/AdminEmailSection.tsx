@@ -30,20 +30,20 @@ export function AdminEmailSection() {
       }
 
       // Check if owner
-      const { data: agency } = await supabase
-        .from('agencies')
-        .select('owner_id')
-        .eq('owner_id', user.id)
+      const { data: me } = await supabase
+        .from('users')
+        .select('role')
+        .eq('id', user.id)
         .single();
 
-      if (agency) {
+      if (me && ['owner', 'admin'].includes(me.role)) {
         setIsOwner(true);
 
         // Load stats
         const { data: syncEvents } = await supabase
           .from('sync_events')
-          .select('messages_processed,matches_created,created_at')
-          .order('created_at', { ascending: false })
+          .select('messages_processed,matches_created,created_at:occurred_at')
+          .order('occurred_at', { ascending: false })
           .limit(100);
 
         if (syncEvents && syncEvents.length > 0) {

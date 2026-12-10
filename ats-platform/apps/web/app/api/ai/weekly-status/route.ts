@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
         .in("status", ["active", "on_hold"]),
 
       supabase.from("activities")
-        .select("type, summary, created_at")
+        .select("type:action, summary, created_at")
         .eq("entity_type", "client")
         .eq("entity_id", companyId)
         .gte("created_at", since)

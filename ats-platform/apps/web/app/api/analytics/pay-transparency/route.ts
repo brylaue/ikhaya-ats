@@ -38,27 +38,30 @@ export async function GET(req: NextRequest) {
   // report silently aggregated across tenants, leaking pay-band stats.
   const { data: jobs } = await supabase
     .from("jobs")
-    .select("id, title, show_salary_range, salary_min, salary_max, created_at")
+    .select("id, title, salary_min, salary_max, created_at")
     .eq("agency_id", ctx.agencyId)
     .gte("created_at", from).lte("created_at", `${to}T23:59:59Z`);
 
   const jobsCount = (jobs ?? []).length;
-  const disclosed = (jobs ?? []).filter((j) => j.show_salary_range && j.salary_min && j.salary_max).length;
+  // A job counts as disclosed when it carries a full salary band.
+  const disclosed = (jobs ?? []).filter((j) => j.salary_min && j.salary_max).length;
 
   // 2 & 3. Offer-round data — we care about the "initial" vs "accepted" rounds per offer.
-  // offer_rounds has no direct agency_id column, so scope via the parent offer.
+  // One offer = one offer_letter; base_salary is the figure for that round.
   const { data: rounds } = await supabase
     .from("offer_rounds")
-    .select("offer_id, round_type, offered_base_salary, accepted_base_salary, created_at, offers!inner(agency_id)")
-    .eq("offers.agency_id", ctx.agencyId)
+    .select("offer_letter_id, round_type, base_salary, created_at")
+    .eq("agency_id", ctx.agencyId)
     .gte("created_at", from).lte("created_at", `${to}T23:59:59Z`);
 
   const byOffer = new Map<string, { initial?: number; accepted?: number }>();
   for (const r of rounds ?? []) {
-    const b = byOffer.get(r.offer_id as string) ?? {};
-    if (r.round_type === "initial" && typeof r.offered_base_salary === "number")      b.initial  = r.offered_base_salary as number;
-    if (r.round_type === "accepted" && typeof r.accepted_base_salary === "number")    b.accepted = r.accepted_base_salary as number;
-    byOffer.set(r.offer_id as string, b);
+    const salary = r.base_salary === null ? null : Number(r.base_salary);
+    if (salary === null || !Number.isFinite(salary)) continue;
+    const b = byOffer.get(r.offer_letter_id as string) ?? {};
+    if (r.round_type === "initial")  b.initial  = salary;
+    if (r.round_type === "accepted") b.accepted = salary;
+    byOffer.set(r.offer_letter_id as string, b);
   }
 
   const lifts: number[] = [];

@@ -21,7 +21,7 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
  *               without blocking every PR on unrelated cleanup.
  *
  * CI runs with --max-warnings=0 disabled for now; flip it on once `any` is
- * under control (see CLEANUP_AND_COMPLETION_PLAN.md, P2-3).
+ * under control (see BACKLOG.md, "Code health").
  */
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),

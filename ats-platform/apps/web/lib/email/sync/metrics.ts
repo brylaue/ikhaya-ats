@@ -107,10 +107,10 @@ export async function computeAgencyMetrics(
   // Freshness P50: median seconds since last sync per connection
   const { data: recentEvents } = await supabase
     .from("sync_events")
-    .select("user_id, created_at")
+    .select("user_id, created_at:occurred_at")
     .eq("agency_id", agencyId)
     .in("event_type", ["backfill_page", "delta_poll", "webhook"])
-    .order("created_at", { ascending: false })
+    .order("occurred_at", { ascending: false })
     .limit(200);
 
   const latestPerUser = new Map<string, string>();
@@ -136,7 +136,7 @@ export async function computeAgencyMetrics(
     .from("sync_events")
     .select("id", { count: "exact", head: true })
     .eq("agency_id", agencyId)
-    .gte("created_at", oneDayAgo)
+    .gte("occurred_at", oneDayAgo)
     .like("event_type", "%error%");
 
   return {

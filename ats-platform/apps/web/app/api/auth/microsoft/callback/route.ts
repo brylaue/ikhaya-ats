@@ -146,7 +146,7 @@ export async function GET(req: NextRequest) {
     if (connection.msTenantId) {
       const { data: existingTenant } = await supabase
         .from("ikhaya_tenant_ms_tenants")
-        .select("id")
+        .select("ikhaya_agency_id")
         .eq("ikhaya_agency_id", userData.agency_id)
         .eq("ms_tenant_id", connection.msTenantId)
         .maybeSingle();

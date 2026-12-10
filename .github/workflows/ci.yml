@@ -37,7 +37,7 @@ jobs:
         run: pnpm typecheck
 
       # Warnings are the tracked `any` / exhaustive-deps debt (see
-      # CLEANUP_AND_COMPLETION_PLAN.md P2-3). Errors must stay at zero.
+      # BACKLOG.md, "Code health"). Errors must stay at zero.
       # Flip to --max-warnings=0 once the debt is burned down.
       - name: Lint
         run: pnpm lint
@@ -50,3 +50,27 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
           NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+  migrations:
+    name: migrations replay · RLS · schema drift
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      # Fails on any migration error, any public table without RLS, or any app
+      # query that references a table/column the schema doesn't have.
+      - name: Replay migrations from empty
+        run: tools/replay-migrations.sh

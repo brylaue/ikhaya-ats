@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolvePortalAccess } from "@/lib/portal/access";
 import { createClient } from "@supabase/supabase-js";
 import { checkCsrf } from "@/lib/csrf";
 import { rateLimit, clientIpFromHeaders } from "@/lib/rate-limit";
@@ -11,6 +12,7 @@ const supabaseAdminKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 //
 // Body:
 //   portalSlug:     string
+//   portalToken?:   string   (companies.portal_token, when not using an invite cookie)
 //   candidateId:    string
 //   clientName:     string
 //   clientEmail?:   string
@@ -29,6 +31,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       portalSlug,
+      portalToken,
       candidateId,
       clientName,
       clientEmail,
@@ -39,6 +42,7 @@ export async function POST(req: NextRequest) {
       notes,
     } = body as {
       portalSlug:     string;
+      portalToken?:   string;
       candidateId:    string;
       clientName:     string;
       clientEmail?:   string;
@@ -80,12 +84,10 @@ export async function POST(req: NextRequest) {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
-    // Look up the client_portal by slug to get agency_id
-    const { data: portal } = await supabase
-      .from("client_portals")
-      .select("id, agency_id, company_id")
-      .eq("slug", portalSlug)
-      .maybeSingle();
+    // Same access rules as the rest of the portal (invite cookie, portal
+    // token or recruiter session); the slug alone is guessable.
+    const access = await resolvePortalAccess(req, portalSlug, portalToken ?? null);
+    const portal = access ? { id: access.company.id, agency_id: access.company.agency_id } : null;
 
     if (!portal) {
       return NextResponse.json({ error: "Portal not found" }, { status: 404 });

@@ -78,18 +78,16 @@ function WelcomeForm() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.replace("/login"); return; }
 
-    // Upsert users row linking them to the agency
-    const { error: upsertErr } = await supabase.from("users").upsert({
-      id:        user.id,
-      email:     user.email,
-      full_name: fullName.trim(),
-      agency_id: agencyId,
-      role,
-      is_active: true,
-    }, { onConflict: "id" });
-
-    if (upsertErr) {
-      setError(upsertErr.message);
+    // Join the agency server-side: the invite is matched against
+    // team_invitations by verified email (user_metadata is user-editable).
+    const res = await fetch("/api/onboarding", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ action: "accept_invite", fullName: fullName.trim() }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError((body as { error?: string }).error ?? "Could not accept the invitation");
       setSaving(false);
       return;
     }

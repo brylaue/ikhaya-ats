@@ -5,7 +5,7 @@
  * All queries are scoped to the authenticated user's agency via RLS.
  */
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "./client";
 import { getAgencyContext } from "./agency-cache";
@@ -141,7 +141,8 @@ export function useCandidates(opts?: UseCandidatesOptions): UseCandidatesReturn 
           id, first_name, last_name, email, phone,
           current_title, current_company, location,
           status, source, skills, linkedin_url, avatar_url,
-          salary_min, salary_max, availability, notes,
+          salary_min:desired_salary_min, salary_max:desired_salary_max,
+          desired_salary_max, availability, notes,
           tags, custom_fields, last_activity_at,
           created_at, updated_at
         `, { count: "exact" })
@@ -469,7 +470,7 @@ export function usePlacementsByClient(clientId: string | undefined) {
         .from("placements")
         .select(`
           id, candidate_id, job_id, start_date, placed_at,
-          fee_amount, currency, fee_type, fee_percentage,
+          fee_amount, currency, fee_type, fee_percentage:fee_pct,
           invoice_status, invoiced_at, invoice_number, amount_collected,
           candidates(first_name, last_name, current_title),
           jobs!inner(title, company_id, companies(id, name)),
@@ -587,7 +588,7 @@ export function usePlacements() {
       .from("placements")
       .select(`
         id, candidate_id, job_id, start_date, placed_at,
-        fee_amount, currency, fee_type, fee_percentage,
+        fee_amount, currency, fee_type, fee_percentage:fee_pct,
         invoice_status, invoiced_at, invoice_number, amount_collected,
         candidates(first_name, last_name, current_title),
         jobs(title, company_id, companies(id, name)),
@@ -1499,54 +1500,50 @@ export interface PortalData {
   submissions: PortalSubmission[];
 }
 
+export interface PortalViewer {
+  name: string | null;
+  email: string | null;
+  via: "invite" | "token" | "recruiter";
+  canFeedback: boolean;
+}
+
+/**
+ * Client portal data, loaded through /api/portal/[slug] (server-side access
+ * check; the browser never queries portal tables directly). A `?t=` portal
+ * token in the page URL is forwarded; invite-cookie and recruiter sessions
+ * are picked up by the route automatically.
+ */
 export function usePortalData(portalSlug: string) {
-  const [data, setData]     = useState<PortalData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData]         = useState<(PortalData & { viewer: PortalViewer }) | null>(null);
+  const [loading, setLoading]   = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const tokenRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!portalSlug) return;
-    const supabase = createClient();
+    // Keep a ?t= link token for this tab so in-portal navigation (candidate
+    // detail, compare) stays authorised without carrying it in every href.
+    const key = `ikhaya_portal_t:${portalSlug}`;
+    let t = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("t") : null;
+    try {
+      if (t) sessionStorage.setItem(key, t);
+      else t = sessionStorage.getItem(key);
+    } catch { /* storage unavailable — fall back to the URL only */ }
+    tokenRef.current = t;
+    const qs = tokenRef.current ? `?t=${encodeURIComponent(tokenRef.current)}` : "";
+    let cancelled = false;
 
-    // Companies are readable without auth for portal routes
-    supabase
-      .from("companies")
-      .select("*")
-      .eq("portal_slug", portalSlug)
-      .single()
-      .then(async ({ data: company, error }) => {
-        if (error || !company) { setNotFound(true); setLoading(false); return; }
-
-        const jobIdsRes = await supabase
-          .from("jobs")
-          .select("id")
-          .eq("company_id", company.id);
-        const jobIds = jobIdsRes.data?.map((j) => j.id) ?? [];
-
-        const [jobsRes, submissionsRes] = await Promise.all([
-          supabase
-            .from("jobs")
-            .select("id, title, location, remote_policy, employment_type, status")
-            .eq("company_id", company.id)
-            .eq("portal_visible", true),
-          supabase
-            .from("candidate_pipeline_entries")
-            .select(`
-              id, candidate_id, stage_id, job_id, status,
-              recruiter_note, score, submitted_to_client_at,
-              client_decision, client_decision_reason, client_decision_note,
-              candidates(id, first_name, last_name, current_title, current_company, skills),
-              pipeline_stages(name)
-            `)
-            .eq("status", "active")
-            .in("job_id", jobIds),
-        ]);
-
+    fetch(`/api/portal/${encodeURIComponent(portalSlug)}${qs}`, { cache: "no-store" })
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) { setNotFound(true); return; }
+        const body = await res.json();
         setData({
-          company,
-          jobs: jobsRes.data ?? [],
+          company: body.company,
+          viewer:  body.viewer,
+          jobs:    body.jobs ?? [],
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          submissions: (submissionsRes.data ?? []).map((s: any) => ({
+          submissions: (body.submissions ?? []).map((s: any) => ({
             id:                   s.id,
             candidateId:          s.candidate_id,
             stageId:              s.stage_id,
@@ -1555,14 +1552,17 @@ export function usePortalData(portalSlug: string) {
             stageName:            s.pipeline_stages?.name,
             recruiterNote:        s.recruiter_note ?? undefined,
             score:                s.score ?? null,
-            submittedToClientAt:  s.submitted_to_client_at ?? null,
+            submittedToClientAt:  s.submitted_at ?? null,
             clientDecision:       s.client_decision ?? null,
             clientDecisionReason: s.client_decision_reason ?? null,
             clientDecisionNote:   s.client_decision_note ?? null,
           })),
         });
-        setLoading(false);
-      });
+      })
+      .catch(() => { if (!cancelled) setNotFound(true); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
   }, [portalSlug]);
 
   async function saveDecision(
@@ -1571,17 +1571,13 @@ export function usePortalData(portalSlug: string) {
     reason: string,
     note: string
   ): Promise<void> {
-    const supabase = createClient();
-    await supabase
-      .from("candidate_pipeline_entries")
-      .update({
-        client_decision:        decision,
-        client_decision_reason: reason,
-        client_decision_note:   note || null,
-      })
-      .eq("id", entryId);
+    const res = await fetch(`/api/portal/${encodeURIComponent(portalSlug)}`, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ entryId, decision, reason, note, t: tokenRef.current }),
+    });
+    if (!res.ok) throw new Error("Could not save decision");
 
-    // Update local state optimistically
     setData((prev) => {
       if (!prev) return prev;
       return {
@@ -1841,7 +1837,7 @@ export function useEmailThreads(limit = 50) {
     const supabase = createClient();
     const { data } = await supabase
       .from("email_threads")
-      .select("id, provider_thread_id, subject, participant_count, last_msg_at, first_msg_at, snippet, created_at")
+      .select("id, provider_thread_id, subject, participant_count, last_msg_at, first_msg_at, created_at:first_msg_at")
       .order("last_msg_at", { ascending: false })
       .limit(limit);
 
@@ -2234,13 +2230,13 @@ export function useScheduledInterviews() {
       const { data, error } = await supabase
         .from("scheduled_interviews")
         .select(`
-          id, candidate_id, job_id, interview_date, start_time, end_time,
+          id, candidate_id, job_id, interview_date:date, start_time, end_time,
           format, location, meeting_link, interviewers, notes,
           notify_candidate, notify_client, status, created_at,
           candidates(first_name, last_name, current_title),
           jobs(title, companies(name))
         `)
-        .order("interview_date", { ascending: true })
+        .order("date", { ascending: true })
         .order("start_time",     { ascending: true });
       if (error || !data) return [];
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2291,7 +2287,7 @@ export function useScheduledInterviews() {
         agency_id:        userRow.agency_id,
         candidate_id:     input.candidateId,
         job_id:           input.jobId,
-        interview_date:   input.date,
+        date:             input.date,
         start_time:       input.startTime,
         end_time:         input.endTime,
         format:           input.format,
@@ -3130,6 +3126,7 @@ export interface TagRecord {
   id:        string;
   name:      string;
   color:     string;
+  category:  "skills" | "industries" | "sources" | "custom";
   createdAt: string;
 }
 
@@ -3144,25 +3141,25 @@ export function useTags() {
       .from("tags")
       .select("*")
       .order("name");
-    setTags((data ?? []).map((r) => ({ id: r.id, name: r.name, color: r.color, createdAt: r.created_at })));
+    setTags((data ?? []).map((r) => ({ id: r.id, name: r.name, color: r.color, category: r.category ?? "custom", createdAt: r.created_at })));
     setLoading(false);
   }, []);
 
   useEffect(() => { fetchTags(); }, [fetchTags]);
 
-  async function createTag(name: string, color: string): Promise<TagRecord | null> {
+  async function createTag(name: string, color: string, category: TagRecord["category"] = "custom"): Promise<TagRecord | null> {
     const supabase = createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
-    const { data: userRow } = await supabase.from("users").select("org_id").eq("id", user.id).single();
+    const { data: userRow } = await supabase.from("users").select("agency_id").eq("id", user.id).single();
     if (!userRow) return null;
     const { data, error } = await supabase
       .from("tags")
-      .insert({ org_id: userRow.org_id, name: name.trim(), color })
+      .insert({ agency_id: userRow.agency_id, name: name.trim(), color, category })
       .select()
       .single();
     if (error || !data) return null;
-    const newTag: TagRecord = { id: data.id, name: data.name, color: data.color, createdAt: data.created_at };
+    const newTag: TagRecord = { id: data.id, name: data.name, color: data.color, category: data.category ?? "custom", createdAt: data.created_at };
     setTags((prev) => [...prev, newTag].sort((a, b) => a.name.localeCompare(b.name)));
     return newTag;
   }
@@ -7663,10 +7660,10 @@ export function useActivityLog(entityType: string, entityId: string) {
   async function fetch() {
     const { data } = await supabase
       .from("activities")
-      .select("id, type, metadata, summary, created_at, actor_id, users(full_name)")
+      .select("id, type:action, metadata, summary, created_at, actor_id, users(full_name)")
       .eq("entity_type", entityType)
       .eq("entity_id", entityId)
-      .in("type", ["call", "meeting"])
+      .in("action", ["call", "meeting"])
       .order("created_at", { ascending: false })
       .limit(50);
 
@@ -7692,10 +7689,10 @@ export function useActivityLog(entityType: string, entityId: string) {
   async function logActivity(input: ActivityLogInput) {
     const _ctx = await getAgencyContext(supabase); if (!_ctx) throw new Error("Unauthorized"); const agency = { id: _ctx.agencyId };
     const { error } = await supabase.from("activities").insert({
-      org_id:      agency.id,
+      agency_id:   agency.id,
       entity_type: input.entityType,
       entity_id:   input.entityId,
-      type:        input.type,
+      action:      input.type,
       summary:     input.summary,
       metadata: {
         direction:    input.direction,
@@ -8029,7 +8026,7 @@ export function useBookOfBusinessTransfer() {
       supabase.from("candidates").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
       supabase.from("jobs").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
       supabase.from("companies").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("owner_id", fromUserId),
-      supabase.from("tasks").select("id", { count: "exact", head: true }).eq("org_id", agency.id).eq("assignee_id", fromUserId),
+      supabase.from("tasks").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("assignee_id", fromUserId),
     ]);
 
     return {

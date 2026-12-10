@@ -26,7 +26,7 @@ export async function GET(_req: NextRequest) {
 
   const { data, error } = await supabase
     .from("agencies")
-    .select("name, legal_name, mailing_address, support_email")
+    .select("name, legal_name, mailing_address, support_email, website, domain, logo_url")
     .eq("id", ctx.agencyId)
     .single();
 
@@ -39,6 +39,9 @@ export async function GET(_req: NextRequest) {
     legalName:      data.legal_name      ?? "",
     mailingAddress: data.mailing_address ?? "",
     supportEmail:   data.support_email   ?? "",
+    website:        data.website         ?? "",
+    domain:         data.domain          ?? "",
+    logoUrl:        data.logo_url        ?? null,
     ready: validateFooterInfo({
       legalName:      data.legal_name ?? "",
       mailingAddress: data.mailing_address ?? "",
@@ -50,7 +53,8 @@ export async function GET(_req: NextRequest) {
 /**
  * PATCH /api/settings/agency-profile
  * Lightweight update used by the onboarding wizard.
- * Accepts any subset of: name, website, can_spam_address, legal_name, mailing_address.
+ * Accepts any subset of: name, domain, website, can_spam_address, legal_name, mailing_address.
+ * Owner/admin only.
  */
 export async function PATCH(req: NextRequest) {
   const csrfError = checkCsrf(req);
@@ -60,9 +64,14 @@ export async function PATCH(req: NextRequest) {
   const ctx      = await getAgencyContext(supabase);
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  if (!["owner", "admin"].includes(ctx.role)) {
+    return NextResponse.json({ error: "Only owners and admins can edit the agency profile" }, { status: 403 });
+  }
+
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const update: Record<string, unknown> = {};
 
+  if (typeof body.domain === "string")           update.domain           = body.domain.trim().toLowerCase().slice(0, 253) || null;
   if (typeof body.name === "string")             update.name             = body.name.trim().slice(0, 200);
   if (typeof body.website === "string")          update.website          = body.website.trim().slice(0, 500) || null;
   if (typeof body.can_spam_address === "string") update.can_spam_address = body.can_spam_address.trim().slice(0, 500) || null;

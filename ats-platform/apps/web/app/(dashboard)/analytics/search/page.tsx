@@ -34,7 +34,7 @@ export default function SearchAnalyticsDashboard() {
       // Fetch search signals
       const { data: signals } = await supabase
         .from("search_signals")
-        .select("signal_type, query_fingerprint, candidate_id, user_id, metadata, created_at, users(full_name)")
+        .select("signal_type, query_fingerprint:query_snapshot, candidate_id, user_id, created_at, users(full_name)")
         .gte("created_at", since);
 
       const sigs = signals ?? [];

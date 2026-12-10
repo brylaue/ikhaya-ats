@@ -200,7 +200,7 @@ export function MergeDialog({ group, onClose, onMerged }: MergeDialogProps) {
 
     // 4. Reassign emails (email_messages table)
     await supabase
-      .from("email_messages")
+      .from("candidate_email_links")
       .update({ candidate_id: primaryId })
       .eq("candidate_id", secondaryId);
 

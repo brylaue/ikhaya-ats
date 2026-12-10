@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as svc }       from "@supabase/supabase-js";
+import { PORTAL_INVITE_COOKIE }      from "@/lib/portal/access";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
@@ -60,5 +61,16 @@ export async function GET(
   const company = Array.isArray(rawCompany) ? rawCompany[0] ?? null : rawCompany;
   const slug    = company?.portal_slug ?? company?.id ?? "";
 
-  return NextResponse.redirect(`${APP_URL}/portal/${slug}`);
+  // The invite token is the hiring manager's credential for the portal API
+  // (lib/portal/access.ts). httpOnly so page scripts can't read it.
+  const res = NextResponse.redirect(`${APP_URL}/portal/${slug}`);
+  const maxAge = Math.max(0, Math.floor((new Date(invite.expires_at).getTime() - Date.now()) / 1000));
+  res.cookies.set(PORTAL_INVITE_COOKIE, token, {
+    httpOnly: true,
+    secure:   process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path:     "/",
+    maxAge,
+  });
+  return res;
 }

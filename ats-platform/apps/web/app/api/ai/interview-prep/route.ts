@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
   // Fetch candidate
   const { data: candidate } = await supabase
     .from("candidates")
-    .select("id, first_name, last_name, current_title, current_company, skills, summary, work_experience")
+    .select("id, first_name, last_name, current_title, current_company, skills, summary, work_experience:work_history(company, title, start_date, end_date, bullets)")
     .eq("id", candidateId)
     .eq("agency_id", ctx.agencyId)
     .single();

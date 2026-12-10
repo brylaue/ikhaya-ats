@@ -48,8 +48,8 @@ export default function ActivityMetricsDashboard() {
       // Fetch activities grouped by actor and type
       const { data: acts } = await supabase
         .from("activities")
-        .select("actor_id, type, users(full_name)")
-        .in("type", ["call", "meeting", "email", "submission"])
+        .select("actor_id, type:action, users(full_name)")
+        .in("action", ["call", "meeting", "email", "submission"])
         .gte("created_at", since);
 
       // Build per-recruiter aggregates

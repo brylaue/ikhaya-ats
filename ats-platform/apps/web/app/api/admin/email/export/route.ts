@@ -201,7 +201,7 @@ export async function GET(request: NextRequest) {
     // Fetch connections
     const { data: connections } = await supabase
       .from('provider_connections')
-      .select('id, provider, provider_email, created_at')
+      .select('id, provider, provider_email:email, created_at')
       .eq('agency_id', agencyId);
 
     // Fetch sync events

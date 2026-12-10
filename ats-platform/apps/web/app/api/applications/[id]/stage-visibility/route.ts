@@ -22,23 +22,20 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const ctx = await getAgencyContext(supabase);
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  // Find which pipeline this application uses
+  // Stages are per-job: find this application's job
   const { data: app } = await supabase
-    .from("applications")
-    .select("id, job_id, jobs:jobs(pipeline_id)")
+    .from("candidate_pipeline_entries")
+    .select("id, job_id")
     .eq("id", applicationId)
+    .eq("agency_id", ctx.agencyId)
     .maybeSingle();
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pipelineId = (app.jobs as any)?.pipeline_id;
-  if (!pipelineId) return NextResponse.json({ stages: [] });
-
   const [{ data: stages }, { data: overrides }] = await Promise.all([
     supabase.from("pipeline_stages")
-      .select("id, name, order_index, visible_to_candidate")
-      .eq("pipeline_id", pipelineId)
-      .order("order_index", { ascending: true }),
+      .select("id, name, order_index:position, visible_to_candidate")
+      .eq("job_id", app.job_id)
+      .order("position", { ascending: true }),
     supabase.from("application_stage_visibility")
       .select("stage_id, visible")
       .eq("application_id", applicationId),
@@ -96,7 +93,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       application_id: applicationId,
       stage_id:       b.stage_id,
       visible:        b.visible,
-      set_by:         ctx.userId,
+      created_by:     ctx.userId,
     }, { onConflict: "application_id,stage_id" })
     .select()
     .maybeSingle();

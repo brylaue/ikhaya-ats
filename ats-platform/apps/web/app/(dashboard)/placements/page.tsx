@@ -23,15 +23,14 @@ import { cn, formatSalary, getInitials, generateAvatarColor } from "@/lib/utils"
 import { usePlacements, type PlacementRecord } from "@/lib/supabase/hooks";
 import { toast } from "sonner";
 import { PlacementAnniversariesCard } from "@/components/alerts/placement-anniversaries-card"; // US-231
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import dynamic from "next/dynamic";
+import type { RevenuePoint } from "@/components/charts/revenue-bar-chart";
+
+// recharts is only needed on the Analytics tab — load it on demand.
+const RevenueBarChart = dynamic(() => import("@/components/charts/revenue-bar-chart"), {
+  ssr: false,
+  loading: () => <div className="h-[220px] animate-pulse rounded-lg bg-muted/40" />,
+});
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,14 +46,28 @@ interface PaymentLogModal {
 }
 
 
-const MONTHLY_REVENUE = [
-  { month: "Nov",  fees: 28000, collected: 28000 },
-  { month: "Dec",  fees: 41000, collected: 41000 },
-  { month: "Jan",  fees: 41000, collected: 41000 },
-  { month: "Feb",  fees: 83000, collected: 83000 },
-  { month: "Mar",  fees: 110500, collected: 62500 },
-  { month: "Apr",  fees: 127000, collected: 0 },
-];
+/** Fees billed vs. collected for the last 6 calendar months, from real placements. */
+function monthlyRevenue(placements: PlacementRecord[], months = 6): RevenuePoint[] {
+  const now = new Date();
+  const buckets: (RevenuePoint & { key: string })[] = [];
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push({
+      key:   `${d.getFullYear()}-${d.getMonth()}`,
+      month: d.toLocaleString("en-US", { month: "short" }),
+      fees: 0, collected: 0,
+    });
+  }
+  const byKey = new Map(buckets.map((b) => [b.key, b]));
+  for (const p of placements) {
+    const d = new Date(p.placedAt);
+    const b = byKey.get(`${d.getFullYear()}-${d.getMonth()}`);
+    if (!b) continue;
+    b.fees      += p.feeAmount ?? 0;
+    b.collected += p.amountCollected ?? 0;
+  }
+  return buckets.map(({ month, fees, collected }) => ({ month, fees, collected }));
+}
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -308,26 +321,13 @@ function PlacementRow({
 
 // ─── Custom tooltip for chart ─────────────────────────────────────────────────
 
-function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: { value: number; name: string; fill: string }[]; label?: string }) {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="rounded-lg border border-border bg-card p-2.5 shadow-lg text-xs">
-      <p className="font-semibold text-foreground mb-1">{label}</p>
-      {payload.map((p) => (
-        <p key={p.name} className="text-muted-foreground">
-          {p.name === "fees" ? "Fees billed" : "Collected"}: <span className="font-semibold text-foreground">{formatSalary(p.value, "USD", true)}</span>
-        </p>
-      ))}
-    </div>
-  );
-}
-
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 type Tab = "placements" | "analytics";
 
 export default function PlacementsPage() {
   const { placements, loading, markInvoiced, logPayment } = usePlacements();
+  const revenueByMonth = useMemo(() => monthlyRevenue(placements), [placements]);
   const [activeTab, setActiveTab]   = useState<Tab>("placements");
   const [filterStatus, setFilterStatus] = useState<InvoiceStatus | "all">("all");
   const [invoicingId, setInvoicingId]   = useState<string | null>(null);
@@ -589,16 +589,7 @@ export default function PlacementsPage() {
                 <h3 className="text-sm font-semibold text-foreground">Monthly Revenue</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">Fees billed vs. collected — last 6 months</p>
               </div>
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={MONTHLY_REVENUE} barGap={4}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
-                  <YAxis tickFormatter={(v) => `$${v / 1000}k`} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Bar dataKey="fees"      name="fees"      fill="#6366f1" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="collected" name="collected" fill="#10b981" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <RevenueBarChart data={revenueByMonth} />
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" />Fees billed
